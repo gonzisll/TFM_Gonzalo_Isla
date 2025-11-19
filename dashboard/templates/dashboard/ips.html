@@ -1,0 +1,138 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Alertas Suricata{% endblock %}
+
+{% block content %}
+<h2>Alertas de Suricata</h2>
+
+<table class="tabla-IPS">
+  <thead>
+    <tr>
+      <th>Tiempo</th>
+      <th>Alert Type</th>
+      <th>Category</th>
+      <th>Severity</th>
+      <th>Protocol</th>
+      <th>Source</th>
+      <th>Src Port</th>
+      <th>Destination</th>
+      <th>Dest Port</th>
+      <th>Extra Info</th>
+      <th style="width:70px; text-align:center;">NFT</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for alerta in alertas %}
+    <tr>
+      <td>{{ alerta.time }}</td>
+      <td>{{ alerta.alert_type }}</td>
+      <td>{{ alerta.category }}</td>
+      <td>{{ alerta.severity }}</td>
+      <td>{{ alerta.protocol }}</td>
+      <td>{{ alerta.source }}</td>
+      <td>{{ alerta.src_port }}</td>
+      <td>{{ alerta.destination }}</td>
+      <td>{{ alerta.dest_port }}</td>
+      <td>{{ alerta.extra_info }}</td>
+      <td style="text-align:center;">
+        <form method="post" action="/submit_alert/">
+          {% csrf_token %}
+          <input type="hidden" name="alert_type" value="{{ alerta.alert_type|escape }}">
+          <input type="hidden" name="category" value="{{ alerta.category|escape }}">
+          <input type="hidden" name="protocol" value="{{ alerta.protocol|escape }}">
+          <input type="hidden" name="source" value="{{ alerta.source|escape }}">
+          <input type="hidden" name="src_port" value="{{ alerta.src_port|escape }}">
+          <input type="hidden" name="destination" value="{{ alerta.destination|escape }}">
+          <input type="hidden" name="dest_port" value="{{ alerta.dest_port|escape }}">
+          <input type="hidden" name="extra_info" value="{{ alerta.extra_info|escape }}">
+          <input type="hidden" name="comment" value="regla {{ alerta.alert_type|escape }}">
+          <button class="nft-btn" type="submit">➕</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// define helper and global function first (so onclick handlers can call it safely)
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";");
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+window.goToNFT = function(data) {
+    const csrftoken = getCookie("csrftoken");
+    const form = document.createElement("form");
+
+    form.method = "POST";
+    form.action = "/submit_alert/";
+
+    for (const key in data) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = data[key];
+        form.appendChild(input);
+    }
+
+    const csrfInput = document.createElement("input");
+    csrfInput.type = "hidden";
+    csrfInput.name = "csrfmiddlewaretoken";
+    csrfInput.value = csrftoken;
+    form.appendChild(csrfInput);
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const socket = new WebSocket("ws://" + window.location.host + "/ws/alertas/");
+  socket.onopen = () => console.log("🔌 Conectado al WebSocket");
+  socket.onerror = (err) => console.error("❌ Error WS:", err);
+
+  socket.onmessage = function(event) {
+    const data = JSON.parse(event.data);
+    const tbody = document.querySelector("table tbody");
+
+    // build row elements safely instead of using innerHTML with unescaped JSON
+    const row = document.createElement("tr");
+    const cells = [
+      data.time, data.alert_type, data.category, data.severity,
+      data.protocol, data.source, data.src_port, data.destination,
+      data.dest_port, data.extra_info
+    ];
+    for (const text of cells) {
+      const td = document.createElement("td");
+      td.textContent = text ?? "";
+      row.appendChild(td);
+    }
+
+    const tdBtn = document.createElement("td");
+    tdBtn.style.textAlign = "center";
+    const btn = document.createElement("button");
+    btn.className = "nft-btn";
+    btn.type = "button";
+    btn.textContent = "➕ NFT";
+    btn.addEventListener("click", () => window.goToNFT(data));
+    tdBtn.appendChild(btn);
+    row.appendChild(tdBtn);
+
+    tbody.appendChild(row);
+  };
+});
+</script>
+{% endblock %}
+

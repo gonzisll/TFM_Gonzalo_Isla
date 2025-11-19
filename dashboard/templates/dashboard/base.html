@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Dashboard{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <script src="{% static 'js/scripts.js' %}" defer></script>
+
+</head>
+
+<body>
+    <header style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+        <img src="{% static 'images/UCM.png' %}" alt="Logo UCM" style="height:100px;">
+        <h1>RED UCM</h1>
+    </header>
+
+    <div class="container">
+        <!-- Sidebar izquierdo -->
+        <nav class="sidebar">
+            <ul>
+                <li><a href="{% url 'grafo' %}">Grafo</a></li>
+                <li><a href="{% url 'terminales' %}">Terminales</a></li>
+                <li><a href="{% url 'ips' %}">IPS</a></li>
+                <li><a href="{% url 'show_nft_rules' %}">NFT Rules</a></li>
+            </ul>
+        </nav>
+
+        <!-- Contenido principal -->
+        <main class="content">
+            {% block content %}
+            {% endblock %}
+        </main>
+
+        <!-- Panel derecho (oculto al inicio) -->
+        <aside id="direccionamiento-panel" class="right-panel">
+            <h2>Tabla de Direccionamiento</h2>
+            <div id="tabla-direccionamiento"></div>
+        </aside>
+    </div>
+
+    <!-- Botón flotante -->
+    <button id="open-panel" class="open-panel-btn">Direccionamiento</button>
+
+<script>
+document.getElementById("open-panel").addEventListener("click", () => {
+    const panel = document.getElementById("direccionamiento-panel");
+    const tablaDiv = document.getElementById("tabla-direccionamiento");
+
+    // Alternar visibilidad del panel
+    if (panel.style.display === "block") {
+        panel.style.display = "none";
+        return;
+    }
+
+    fetch("/tabla_direcciones/")
+        .then(response => response.json())
+        .then(data => {
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Host</th>
+                            <th>Red</th>
+                            <th>Interfaz</th>
+                            <th>Dirección IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            for (const host in data) {
+                const puertos = data[host].puertos;
+
+                // Tomamos la primera dirección para inferir la red (por ejemplo, 2001:db8:abcd::/64)
+                let primeraIP = Object.values(puertos)[0] || "";
+                let red = "";
+                if (primeraIP.includes("/")) {
+                    const [base, prefijo] = primeraIP.split("/");
+                    if (base.includes(":")) {
+                        red = base.split("::")[0] + "::/" + prefijo;
+                    } else {
+                        // IPv4
+                        const partes = base.split(".");
+                        if (partes.length === 4) {
+                            red = `${partes[0]}.${partes[1]}.${partes[2]}.0/${prefijo}`;
+                        }
+                    }
+                }
+
+                html += `
+                    <tr class="host-row" data-host="${host}">
+                        <td>${host}</td>
+                        <td>${red || "-"}</td>
+                        <td colspan="2" style="text-align:center; color: #555;">(Click para ver interfaces)</td>
+                    </tr>
+                `;
+
+                for (const interfaz in puertos) {
+                    html += `
+                        <tr class="interface-row host-${host}">
+                            <td></td>
+                            <td></td>
+                            <td>${interfaz}</td>
+                            <td>${puertos[interfaz]}</td>
+                        </tr>
+                    `;
+                }
+            }
+
+            html += "</tbody></table>";
+            tablaDiv.innerHTML = html;
+            panel.style.display = "block";
+
+            // Toggle interfaces al hacer click en el host
+            document.querySelectorAll(".host-row").forEach(row => {
+                row.addEventListener("click", () => {
+                    const host = row.getAttribute("data-host");
+                    document.querySelectorAll(`.host-${host}`).forEach(subrow => {
+                        subrow.style.display = (subrow.style.display === "table-row") ? "none" : "table-row";
+                    });
+                });
+            });
+        })
+        .catch(err => {
+            console.error("Error en fetch:", err);
+            alert("Error al obtener los datos de direccionamiento.");
+        });
+});
+</script>
+</body>
+</html>
+
+

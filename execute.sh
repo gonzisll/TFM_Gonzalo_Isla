@@ -1,0 +1,39 @@
+#!/bin/bash
+
+# Ruta al novnc_proxy
+NOVNC="../noVNC/utils/novnc_proxy"
+
+# Puerto VNC y puerto de escucha
+VNC_TARGET_IPS_EXTERNO="localhost:5900"
+VNC_TARGET_IPS_INTERNO="localhost:5901"
+VNC_TARGET_KALI_INTERNO="localhost:5902"
+VNC_TARGET_KALI_EXTERNO="localhost:5903"
+
+LISTEN_PORT_IPS_EXTERNO="6080"
+LISTEN_PORT_IPS_INTERNO="6081"
+LISTEN_PORT_KALI_INTERNO="6082"
+LISTEN_PORT_KALI_EXTERNO="6083"
+
+# Lanzar 4 noVNC en background
+$NOVNC --vnc $VNC_TARGET_IPS_INTERNO --listen $LISTEN_PORT_IPS_INTERNO   &
+NOVNC_PID_IPS_INTERNO=$!
+
+$NOVNC --vnc $VNC_TARGET_IPS_EXTERNO --listen $LISTEN_PORT_IPS_EXTERNO   &
+NOVNC_PID_IPS_EXTERNO=$!
+
+$NOVNC --vnc $VNC_TARGET_KALI_INTERNO --listen $LISTEN_PORT_KALI_INTERNO &
+NOVNC_PID_KALI_INTERNO=$!
+
+$NOVNC --vnc $VNC_TARGET_KALI_EXTERNO --listen $LISTEN_PORT_KALI_EXTERNO &
+NOVNC_PID_KALI_EXTERNO=$!
+
+# Ejecutar servidor Django
+python manage.py runserver 0.0.0.0:8000
+
+# Cuando cierres el runserver, también matar noVNC
+kill $NOVNC_PID_IPS_INTERNO
+kill $NOVNC_PID_IPS_EXTERNO
+kill $NOVNC_PID_KALI_INTERNO
+kill $NOVNC_PID_KALI_EXTERNO
+
+echo "noVNC detenido"

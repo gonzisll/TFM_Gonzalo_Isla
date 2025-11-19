@@ -1,0 +1,144 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Terminales{% endblock %}
+
+{% block content %}
+<h2>Terminales</h2>
+
+<!-- Barra de pestañas -->
+<div class="tabs">
+    <button class="tab-button active" onclick="showTerminal(event, 'SRV')">Routers + SRV + switches</button>
+    <button class="tab-button" onclick="showTerminal(event, 'IPS-Interno')">IPS-Interno</button>
+    <button class="tab-button" onclick="showTerminal(event, 'IPS-Externo')">IPS-Externo</button>
+    <button class="tab-button" onclick="showTerminal(event, 'Kali')">Kali</button>
+</div>
+
+<!-- Contenedor de terminales -->
+<div class="terminales-container">
+
+    <!-- SRV + switches -->
+    <div class="terminal-box" id="SRV">
+        <label for="maquina-select">Selecciona máquina:</label>
+        <select id="maquina-select" onchange="conectarMaquina(this)">
+            <option value="">-- Selecciona --</option>
+            <option value="5002">CPD-Interno</option>
+            <option value="5006">CPD-Externo</option>
+            <option value="5003">Fac-Enfermería</option>
+            <option value="5027">SRV1</option>
+            <option value="5004">Fac-Informática</option>
+            <option value="5019">SRV2</option>
+            <option value="5011">Fac-Física</option>
+            <option value="5021">SRV3</option>
+            <option value="5015">Fac-Derecho-Somosaguas</option>
+            <option value="5023">SRV4</option>
+        </select>
+        <div id="ttyd-container"></div>
+    </div>
+
+    <!-- IPS Interno -->
+    <div class="terminal-box hidden" id="IPS-Interno">
+        <iframe src="http://localhost:6081/vnc.html"
+                width="100%" height="800" style="border:0;"></iframe>
+    </div>
+
+    <!-- IPS Externo -->
+    <div class="terminal-box hidden" id="IPS-Externo">
+        <iframe src="http://localhost:6080/vnc.html"
+                width="100%" height="800" style="border:0;"></iframe>
+    </div>
+
+    <!-- Kali -->
+    <div class="terminal-box hidden" id="Kali">
+        <label for="kali-select">Selecciona máquina:</label>
+        <select id="kali-select" onchange="abrirVNC(this)">
+            <option value="">-- Selecciona --</option>
+            <option value="6082">Kali-Informatica</option>
+            <option value="6083">Kali-Externo</option>
+        </select>
+        <div id="kali-container" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- Formulario oculto solo para CSRF -->
+    <form method="post" style="display:none;">
+        {% csrf_token %}
+    </form>
+</div>
+
+<script>
+function showTerminal(event, id) {
+    // Ocultar todos los terminales
+    document.querySelectorAll('.terminal-box').forEach(box => {
+        box.classList.add('hidden');
+    });
+
+    // Quitar "active" de todos los botones
+    document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+
+    // Mostrar el terminal seleccionado
+    document.getElementById(id).classList.remove('hidden');
+
+    // Activar el botón clicado
+    event.target.classList.add('active');
+}
+</script>
+
+<script>
+    // Obtener la cookie CSRF
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    const csrftoken = getCookie('csrftoken');
+
+    async function conectarMaquina(select) {
+        const port = select.value;
+        const container = document.getElementById('ttyd-container');
+
+        if (!port) {
+            container.innerHTML = "";
+            return;
+        }
+
+        const response = await fetch("{% url 'launch_ttyd' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({ port: port })
+        });
+
+        const html = await response.text();
+        container.innerHTML = html;
+    }
+</script>
+
+<script>
+function abrirVNC(select) {
+    const puerto = select.value;
+    const container = document.getElementById("kali-container");
+
+    if (puerto) {
+        container.innerHTML = `
+            <iframe src="http://localhost:${puerto}/vnc.html"
+                    style="width:100%; height:800px; border:none; border-radius:8px;">
+            </iframe>`;
+    } else {
+        container.innerHTML = ""; // Limpia si no se selecciona nada
+    }
+}
+</script>
+
+{% endblock %}

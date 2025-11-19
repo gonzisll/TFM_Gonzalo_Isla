@@ -1,0 +1,63 @@
+{% extends "dashboard/base.html" %}
+{% block title %}NFTABLE RULES{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+  <h2 class="titulo">NFTABLE RULES</h2>
+
+  {% if rules %}
+  <table class="table table-striped table-bordered">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Family</th>
+        <th>Table</th>
+        <th>Chain</th>
+        <th>Proto</th>
+        <th>Source</th>
+        <th>Destination</th>
+        <th>Sport</th>
+        <th>Dport</th>
+        <th>Action</th>
+        <th>Comment</th>
+        <th>Handle</th>
+        <th>Created</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for rule in rules %}
+      <tr>
+        <td>{{ rule.id }}</td>
+        <td>{{ rule.family }}</td>
+        <td>{{ rule.table }}</td>
+        <td>{{ rule.chain }}</td>
+        <td>{{ rule.proto }}</td>
+        <td>{{ rule.source }}</td>
+        <td>{{ rule.destination }}</td>
+        <td>{{ rule.sport }}</td>
+        <td>{{ rule.dport }}</td>
+        <td>{{ rule.action }}</td>
+        <td>{{ rule.comment }}</td>
+        <td>{{ rule.handle }}</td>
+        <td>{{ rule.created|date:"Y-m-d H:i" }}</td>
+
+        <td>
+          <a href="{% url 'edit_rule' rule.id %}" class="btn btn-sm btn-warning">Edit</a>
+          <a href="{% url 'delete_rule' rule.id %}" class="btn btn-sm btn-danger"
+             onclick="return confirm('Are you sure you want to delete this rule?');">
+             Delete
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% else %}
+    <div class="alert alert-info">No NFT rules created yet.</div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+{% block title %}Grafo{% endblock %}
+{% block content %}
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+
+    <style>
+        #cy {
+            width: 90%;
+            height: 1000px;
+            border: 1px solid #444;
+            background: #f5f5f5;
+        }
+    </style>
+</head>
+<body>
+
+<div id="cy"></div>
+
+<script>
+    const graphData = JSON.parse('{{ graph_json|safe }}');
+
+    var cy = cytoscape({
+        container: document.getElementById('cy'),
+        elements: graphData.elements,
+        layout: {
+            name: 'cose',
+            animate: true,
+            padding: 60,
+            // parámetros reducidos para menos separación entre nodos
+            idealEdgeLength: 80,
+            nodeRepulsion: 10000,
+            edgeElasticity: 40,
+            componentSpacing: 80,
+            gravity: 0.4,
+            numIter: 500
+        },
+
+        style: [
+            {
+                selector: 'node',
+                style: {
+                    'background-opacity': 0,
+                    'background-fit': 'cover',
+                    'background-image': 'data(image)',
+                    'label': 'data(label)',
+                    'font-size': '12px',
+                    'text-valign': 'bottom',
+                    'text-halign': 'center'
+                }
+            },
+            {
+                selector: 'edge',
+                style: {
+                    'width': 2,
+                    'line-color': '#666',
+                    'target-arrow-shape': 'triangle',
+                    'target-arrow-color': '#666',
+                    'curve-style': 'bezier'
+                }
+            }
+        ]
+    });
+</script>
+
+</body>
+</html>
+
+
+{% endblock %}
+
+

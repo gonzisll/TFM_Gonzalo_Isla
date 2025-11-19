@@ -1,0 +1,27 @@
+
+# GNS3 v.
+# Paquetes FRR y OVSCL de Juan Carlos Fabero
+# Ubuntu Desktop 22.04 ()
+# Kali Linux 2023.1 ()
+
+#Aplicaciones para el dashboard
+pip install django-plotly-dash
+pip install djongo pymongo
+pip install --upgrade "Django>=4.2,<5.0" #djongo no es compatible con ciertas versiones de django
+#mongosh
+#all apps in GNS3_dashboard
+pip install channels
+pip install django-cors-headers
+
+
+#pip install "django>=2.1,<3.2"
+#pip install sqlparse==0.2.4
+#pip install djongo==1.3.7
+
+
+
+
+
+curl
+openssh
+requests (apt-get install python3-requests)
