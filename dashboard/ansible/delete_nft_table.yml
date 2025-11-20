@@ -1,0 +1,6 @@
+- name: Eliminar tabla nftables
+  hosts: ansible_hosts
+  tasks:
+    - name: Ejecuta nft delete table
+      ansible.builtin.command:
+        cmd: nft delete table {{ table_type }} {{ table_name }}

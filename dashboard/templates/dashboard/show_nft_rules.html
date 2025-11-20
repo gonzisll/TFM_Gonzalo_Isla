@@ -2,62 +2,171 @@
 {% block title %}NFTABLE RULES{% endblock %}
 
 {% block content %}
-<div class="form-wrapper">
-  <h2 class="titulo">NFTABLE RULES</h2>
 
-  {% if rules %}
-  <table class="table table-striped table-bordered">
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Family</th>
-        <th>Table</th>
-        <th>Chain</th>
-        <th>Proto</th>
-        <th>Source</th>
-        <th>Destination</th>
-        <th>Sport</th>
-        <th>Dport</th>
-        <th>Action</th>
-        <th>Comment</th>
-        <th>Handle</th>
-        <th>Created</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
+<style>
+    .nft-table {
+        background: #111;
+        border: 1px solid #333;
+        padding: 18px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
 
-    <tbody>
-      {% for rule in rules %}
-      <tr>
-        <td>{{ rule.id }}</td>
-        <td>{{ rule.family }}</td>
-        <td>{{ rule.table }}</td>
-        <td>{{ rule.chain }}</td>
-        <td>{{ rule.proto }}</td>
-        <td>{{ rule.source }}</td>
-        <td>{{ rule.destination }}</td>
-        <td>{{ rule.sport }}</td>
-        <td>{{ rule.dport }}</td>
-        <td>{{ rule.action }}</td>
-        <td>{{ rule.comment }}</td>
-        <td>{{ rule.handle }}</td>
-        <td>{{ rule.created|date:"Y-m-d H:i" }}</td>
+    .nft-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
 
-        <td>
-          <a href="{% url 'edit_rule' rule.id %}" class="btn btn-sm btn-warning">Edit</a>
-          <a href="{% url 'delete_rule' rule.id %}" class="btn btn-sm btn-danger"
-             onclick="return confirm('Are you sure you want to delete this rule?');">
-             Delete
-          </a>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+    .nft-chain {
+        margin-left: 20px;
+        margin-top: 10px;
+        padding: 5px 0 5px 12px;
+        border-left: 2px solid #333;
+    }
 
-  {% else %}
-    <div class="alert alert-info">No NFT rules created yet.</div>
-  {% endif %}
+    .nft-rule {
+        margin-left: 20px;
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 15px;
+        padding-left: 10px;
+        border-left: 1px dashed #555;
+    }
 
+    .rule-meta {
+        margin-left: auto;
+        text-align: right;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .btn-delete {
+        background: #c0392b;
+        border: none;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 5px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .btn-delete:hover {
+        background: #e74c3c;
+    }
+
+    .muted {
+        color: #aaa;
+        font-size: 0.85rem;
+    }
+</style>
+
+<h2 class="titulo" style="text-align:center;">NFTABLE RULES</h2>
+
+<div class="card mb-3" style="background: transparent;">
+    <div id="nft_output" style="padding:10px;">
+
+        {% for table in nft_output.tables %}
+        <div class="nft-table" data-handle="{{ table.handle }}">
+
+            <!-- TABLE HEADER -->
+            <div class="nft-header">
+                <div>
+                    <strong style="font-size: 1.2rem;">{{ table.table_type }}</strong>
+                    <strong style="font-size: 1.2rem;">{{ table.name }}</strong>
+                </div>
+
+                <div style="text-align:right;">
+                    <span class="muted">handle: {{ table.handle }}</span>
+                    <button class="btn-delete" onclick="deleteTable('{{ table.table_type }}','{{ table.name }}', '{{ table.handle }}')">Eliminar</button>
+
+                </div>
+            </div>
+
+
+            <!-- CHAINS -->
+            {% for chain in table.chains %}
+            <div class="nft-chain">
+
+                <div class="nft-header">
+                    <div>
+                        <strong>{{ chain.name }}</strong>
+                        {% if chain.type %}<span class="muted">({{ chain.type }})</span>{% endif %}
+                        {% if chain.policy %}<span class="muted">policy: {{ chain.policy }}</span>{% endif %}
+                    </div>
+
+                    <div style="text-align:right;">
+                        <span class="muted">handle: {{ chain.handle }}</span>
+                    </div>
+                </div>
+
+
+                <!-- RULES -->
+                {% for rule in chain.rules %}
+                <div class="nft-rule">
+                    <div style="font-family:monospace; white-space:pre-wrap;">
+                        {{ rule.line }}
+                    </div>
+
+                    <div class="rule-meta">
+                        <span class="muted">handle: {{ rule.handle }}</span>
+
+                    </div>
+                </div>
+                {% endfor %}
+
+            </div>
+            {% endfor %}
+
+        </div>
+        {% endfor %}
+
+    </div>
 </div>
+
+<script>
+
+  function getCookie(name) {
+    // Función para obtener el CSRF token
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function deleteTable(table_type, name, handle) {
+
+    fetch(`/delete/table/${table_type}/${name}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => {
+        if (response.ok) {
+            alert('Tabla eliminada correctamente');
+            const tableDiv = document.querySelector(`.nft-table[data-handle="${handle}"]`);
+            if (tableDiv) tableDiv.remove();
+        } else {
+            alert('Error al eliminar la tabla');
+        }
+    })
+    .catch(err => console.error(err));
+}
+
+</script>
+
 {% endblock %}

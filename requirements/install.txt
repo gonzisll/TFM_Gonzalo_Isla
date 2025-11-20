@@ -20,6 +20,7 @@ pip install django-cors-headers
 
 
 
+pip install --upgrade pip setuptools wheel
 
 
 curl

@@ -322,35 +322,7 @@
           },
           body: JSON.stringify({ rules: rules })
       })
-      .then(async response => {
-          const ct = response.headers.get("content-type") || "";
-          // Manejar JSON o texto según el content-type
-          if (ct.includes("application/json")) {
-              return response.json().then(data => ({ ok: response.ok, data, text: null }));
-          } else {
-              const text = await response.text();
-              // intentar parsear por si acaso viene JSON sin content-type correcto
-              try {
-                  const data = JSON.parse(text);
-                  return { ok: response.ok, data, text: null };
-              } catch (e) {
-                  return { ok: response.ok, data: null, text };
-              }
-          }
-      })
-      .then(result => {
-          if (result.data) {
-              console.log("Respuesta de Ansible (JSON):", result.data);
-              alert("Comando enviado. Respuesta:\n" + (result.data.status || JSON.stringify(result.data)));
-          } else {
-              console.log("Respuesta de Ansible (texto):", result.text);
-              alert("Comando enviado. Respuesta no-JSON:\n" + result.text);
-          }
-      })
-      .catch(error => {
-          console.error("Error:", error);
-          alert("Error al comunicarse con el servidor:\n" + error);
-      });
+
   });
 
   // Función para obtener el CSRF token de Django

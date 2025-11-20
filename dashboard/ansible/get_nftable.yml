@@ -1,0 +1,11 @@
+- name: Obtener reglas NFT del CPD-Externo
+  hosts: ansible_hosts
+  gather_facts: no
+  tasks:
+    - name: Ejecutar nft list ruleset
+      command: nft -a list ruleset
+      register: nft_output
+
+    - name: Mostrar salida del firewall
+      debug:
+        msg: "{{ nft_output.stdout }}"

@@ -1,3 +1,5 @@
+from concurrent.futures import process
+from datetime import timezone
 import json
 import os
 import subprocess
@@ -6,6 +8,7 @@ import psutil
 import uuid
 import shutil
 import json, traceback, logging
+import re
 
 
 
@@ -13,6 +16,7 @@ from django.shortcuts import render, redirect
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from dash import Input, Output, html
+from pyparsing import line
 from dashboard.grafo import generar_grafo_json
 from dashboard.models import AlertaSuricata
 from .tabla_direcciones import construir_json 
@@ -32,8 +36,112 @@ def terminales(request):
 def direccionamiento(request):
     return render(request, "dashboard/direccionamiento.html")
 
+
+
+
+def parse_nft_output(raw):
+    tables = []
+    current_table = None
+    current_chain = None
+
+    for line in raw.splitlines():
+        line = line.strip()
+
+        # Detecta tabla
+        if line.startswith("table "):
+            # ej: table inet filter { # handle 3
+            parts = line.split()
+            type = f"{parts[1]}"
+            name = f"{parts[2]}"
+            handle = line.split("# handle")[-1].strip() if "# handle" in line else None
+
+            current_table = {
+                "table_type": type,
+                "name": name,
+                "handle": handle,
+                "chains": []
+            }
+            tables.append(current_table)
+            continue
+
+        # Detecta chain
+        if line.startswith("chain "):
+            # ej: chain input { # handle 1
+            parts = line.split()
+            name = parts[1]
+            handle = line.split("# handle")[-1].strip() if "# handle" in line else None
+
+            current_chain = {
+                "name": name,
+                "handle": handle,
+                "type": None,
+                "policy": None,
+                "rules": []
+            }
+
+            if current_table:
+                current_table["chains"].append(current_chain)
+            continue
+
+        # Detecta línea de tipo/policy
+        if line.startswith("type "):
+            # ejemplo completo:
+            # type filter hook input priority filter; policy accept;
+            if current_chain:
+                parts = line.split(";")
+                # Primera parte: type XXX ....
+                first = parts[0].split()
+                if len(first) > 1:
+                    current_chain["type"] = first[1]
+                # Política
+                if "policy" in line:
+                    policy = line.split("policy")[1].split(";")[0].strip()
+                    current_chain["policy"] = policy
+            continue
+
+        # Detecta regla: cualquier línea con "# handle"
+        if "# handle" in line and current_chain:
+            handle = line.split("# handle")[-1].strip()
+            rule_text = line.split("# handle")[0].rstrip()
+
+            current_chain["rules"].append({
+                "line": rule_text,
+                "handle": handle
+            })
+            continue
+
+    return {"tables": tables}
+
+
 def show_nft_rules(request):
-    return render(request, "dashboard/show_nft_rules.html")
+    playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/get_nftable.yml")
+    inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
+
+    # Ejecutar playbook
+    process = subprocess.run(
+        ["ansible-playbook", "-i", inventory, playbook],
+        capture_output=True,
+        text=True
+    )
+
+    # Extraer msg del debug
+    raw_nft = ""
+    for line in process.stdout.splitlines():
+        line = line.strip()
+        if line.startswith('"msg":'):
+            raw_nft = line.split(":", 1)[1].strip().rstrip(",")
+            if raw_nft.startswith('"') and raw_nft.endswith('"'):
+                raw_nft = raw_nft[1:-1].encode("utf-8").decode("unicode_escape")
+            break
+
+    print("Salida nftables:", raw_nft)
+
+    # Parsear a estructura compatible con tu HTML
+    nft_output = parse_nft_output(raw_nft)
+
+    return render(request, "dashboard/show_nft_rules.html", {
+        "nft_output": nft_output
+    })
 
 def ips(request):
     # Trae todas las alertas, ordenadas por fecha descendente
@@ -139,44 +247,38 @@ def ejecutar_nftables(request):
             return JsonResponse({"error": '"rules" field missing or empty'}, status=400)
     except json.JSONDecodeError:
         return JsonResponse({"error": "invalid JSON"}, status=400)
-    rules = data.get("rules")
-    grupo = "CPD-Externo"
-
-    if not rules:
-        return JsonResponse({"error": "No se envió 'rules' en el JSON"}, status=400)
-
-    if not grupo:
-        return JsonResponse({"error": "No se envió 'group' en el JSON"}, status=400)
 
     # Separar reglas por líneas
-    reglas = [r.strip() for r in rules.split("\n") if r.strip()]
+    raw_rules = data.get("rules")
+    rules = [line.strip() for line in raw_rules.split("\n") if line.strip()]
+    grupo = "cpd_externo"
 
-    playbook = os.path.join(settings.BASE_DIR, "dashboard", "ansible", "nftable.yml")
+    playbook = os.path.join(settings.BASE_DIR, "dashboard", "ansible", "execute_nftable.yml")
     inventory = os.path.join(settings.BASE_DIR, "dashboard", "ansible", "hosts.ini")
 
     resultados = []
-
+    print(f"Reglas a aplicar: {rules}")
     # Pasar todas las reglas como lista al playbook
     try:
-        process = subprocess.run([
-            "ansible-playbook",
-            "-i", inventory,
-            playbook,
-            "-e", f"target_group={grupo}",
-            "-e", f"show_nft_rules={reglas}"
-        ], capture_output=True, text=True, timeout=300)
-
-        resultados.append({
-            "reglas": reglas,
-            "stdout": process.stdout,
-            "stderr": process.stderr,
-            "status": process.returncode
-        })
+        process = subprocess.run(
+            [
+                "ansible-playbook",
+                "-i", inventory,
+                playbook,
+                "--extra-vars", json.dumps({"nft_rules": rules})
+            ],
+            capture_output=True,
+            text=True,
+            timeout=300
+        )
+        print(process.stdout)
     except Exception as e:
         resultados.append({
-            "reglas": reglas,
+            "reglas": rules,
             "error": str(e)
         })
+    return JsonResponse({"resultados": resultados}, safe=False, status=200)
+
 
 
 
@@ -201,3 +303,23 @@ def rule_timeout_deleted(request):
 
     except Exception as e:
         return JsonResponse({"error": str(e)}, status=500)
+
+
+
+
+@csrf_exempt  # Solo si no quieres CSRF, pero es mejor mantenerlo
+def delete_table(request, name, table_type):
+    if request.method == "POST":
+        try:
+            playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/delete_nft_table.yml")
+            inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
+
+            subprocess.run(
+                ["ansible-playbook", "-i", inventory, playbook, "--extra-vars", f"table_name={name} table_type={table_type}"],
+                check=True
+            )
+        except subprocess.CalledProcessError as e:
+            return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'success': True})
+    
+    return JsonResponse({'error': 'Método no permitido'}, status=405)

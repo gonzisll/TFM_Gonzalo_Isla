@@ -1,9 +1,0 @@
-- name: Ejecutar comandos nftables en dispositivos GNS3
-  hosts: "{{ target_group }}"
-  gather_facts: no
-  become: yes
-
-  tasks:
-    - name: Ejecutar comandos nftables
-      raw: "{{ item }}"
-      loop: "{{ show_nft_rules }}"
