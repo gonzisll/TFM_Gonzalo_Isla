@@ -7,7 +7,7 @@ body {
 }
 
 header {
-  background-color: #111827;
+  background-color: #00ff0d3b;
   color: #ffffff;
   text-align: center;
   padding: 18px 0;
@@ -22,8 +22,8 @@ header h1 {
 
 /* ======= FORMULARIOS Y SECCIONES ======= */
 .form-wrapper {
-  background: #1a1a1a;
-  max-width: 850px;
+  background: #000000;
+  max-width: 900px;
   margin: 30px auto;
   padding: 28px 38px;
   border-radius: 8px;
@@ -75,7 +75,7 @@ input,
 select {
   padding: 10px;
   border: 1px solid #4b5563;
-  background: #111827;
+  background: #00ff0d3b;
   color: #f1f5f9;
   border-radius: 6px;
   width: 100%;
@@ -115,11 +115,11 @@ select:focus {
 }
 
 .btn {
-  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  box-shadow: 0 1px 4px rgb(0, 0, 0);
 }
 
 .btn:hover {
-  box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+  box-shadow: 0 3px 8px rgb(0, 0, 0);
 }
 
 .ejecutar {
@@ -134,7 +134,7 @@ select:focus {
   padding: 14px 24px;
   border-radius: 30px;
   font-size: 15px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  box-shadow: 0 2px 8px rgb(0, 0, 0);
   z-index: 1100;
 }
 
@@ -308,7 +308,7 @@ tr:hover {
 .form-grid label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
 }
 
 .info-icon {

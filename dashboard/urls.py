@@ -4,7 +4,6 @@ from . import views
 urlpatterns = [
     #principales
     path('grafo/', views.grafo, name="grafo"),
-    path('terminales/', views.terminales, name="terminales"),
     
     path('ips/', views.ips, name="ips"),
 

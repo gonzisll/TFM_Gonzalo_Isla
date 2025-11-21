@@ -30,10 +30,6 @@ def grafo(request):
     })
 
 
-def terminales(request):
-    return render(request, "dashboard/terminales.html")
-
-
 def parse_nft_output(raw):
     tables = []
     current_table = None
@@ -119,7 +115,7 @@ def ips(request):
 
 
 def nftable(request, temp_id=None):
-    return render(request, "dashboard/nftable_rule.html", {
+    return render(request, "dashboard/form_nftable_rule.html", {
         "data": TEMP_DATA.get(temp_id, {})
     })
 

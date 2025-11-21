@@ -20,7 +20,6 @@
         <nav class="sidebar">
             <ul>
                 <li><a href="{% url 'grafo' %}">Grafo</a></li>
-                <li><a href="{% url 'terminales' %}">Terminales</a></li>
                 <li><a href="{% url 'ips' %}">IPS</a></li>
                 <li><a href="{% url 'show_nft_rules' %}">NFT Rules</a></li>
             </ul>
@@ -47,6 +46,14 @@ document.getElementById("open-panel").addEventListener("click", () => {
     const panel = document.getElementById("direccionamiento-panel");
     const tablaDiv = document.getElementById("tabla-direccionamiento");
 
+    // Si el panel ya está visible, lo cerramos (toggle)
+    const visible = getComputedStyle(panel).display !== "none";
+    if (visible) {
+        panel.style.display = "none";
+        return;
+    }
+
+    // Si no está visible, hacemos fetch y lo mostramos
     fetch("/tabla_direcciones/")
         .then(response => response.json())
         .then(data => {
@@ -92,7 +99,7 @@ document.getElementById("open-panel").addEventListener("click", () => {
 
                 for (const interfaz in puertos) {
                     html += `
-                        <tr class="interface-row host-${host}">
+                        <tr class="interface-row host-${host}" style="display: none;">
                             <td></td>
                             <td></td>
                             <td>${interfaz}</td>
@@ -107,10 +114,10 @@ document.getElementById("open-panel").addEventListener("click", () => {
             panel.style.display = "block";
 
             // Toggle interfaces al hacer click en el host
-            document.querySelectorAll(".host-row").forEach(row => {
+            tablaDiv.querySelectorAll(".host-row").forEach(row => {
                 row.addEventListener("click", () => {
                     const host = row.getAttribute("data-host");
-                    document.querySelectorAll(`.host-${host}`).forEach(subrow => {
+                    tablaDiv.querySelectorAll(`.host-${host}`).forEach(subrow => {
                         subrow.style.display = (subrow.style.display === "table-row") ? "none" : "table-row";
                     });
                 });

@@ -95,12 +95,17 @@ async function conectarMaquina(selectOrPort) {
         });
 
         // esperar a que el backend responda (puede devolver HTML o estado)
-        await response.text();
-
+        // esperar y parsear JSON devuelto por el backend (contiene http_port)
+        if (!response.ok) {
+            throw new Error('Error al solicitar ttyd: ' + response.statusText);
+        }
+        const result = await response.json();
+        const httpPort = result.http_port || (10000 + Number(port));
+ 
         // Abrir en una nueva ventana (el navegador decide si abre nueva ventana o pestaña)
         // Se pasan features para intentar forzar una ventana separada
         const features = 'noopener,noreferrer,toolbar=0,location=0,menubar=0,status=0,resizable=1,scrollbars=1,width=1200,height=900';
-        window.open(`http://localhost:${port}/`, '_blank', features);
+        window.open(`http://localhost:${httpPort}/`, '_blank', features);
     } catch (err) {
         console.error('Error al lanzar ttyd o abrir ventana:', err);
         alert('No se pudo abrir el terminal. Revisa la consola.');
