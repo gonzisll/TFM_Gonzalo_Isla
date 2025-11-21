@@ -138,31 +138,50 @@ def tabla_direcciones(request):
         return JsonResponse({"error": str(e)})
 
 
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+import subprocess, shlex, json
+
+ttyd_processes = {}  # Asegúrate de que existe a nivel global
+
 @csrf_exempt
 def launch_ttyd(request):
     if request.method != 'POST':
-        return HttpResponse(status=405)
+        return HttpResponse("Método no permitido", status=405)
 
-    data = json.loads(request.body)
+    try:
+        data = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return HttpResponse("JSON inválido", status=400)
+
     telnet_port = data.get('port')
-
-    if telnet_port is None:
+    if not telnet_port:
         return HttpResponse("No se envió el puerto", status=400)
 
-    telnet_port = int(telnet_port)
+    try:
+        telnet_port = int(telnet_port)
+    except ValueError:
+        return HttpResponse("Puerto inválido", status=400)
+
     http_port = 10000 + telnet_port
 
-    if http_port in ttyd_processes:
-        proc = ttyd_processes[http_port]
+    # Si ya existe un ttyd en ese puerto, lo reiniciamos
+    proc = ttyd_processes.get(http_port)
+    if proc:
         if proc.poll() is None:
             proc.terminate()
         del ttyd_processes[http_port]
 
+    # Lanzar ttyd ligado a telnet
     cmd = f"ttyd --writable -p {http_port} telnet localhost {telnet_port}"
-    ttyd_processes[http_port] = subprocess.Popen(shlex.split(cmd))
 
-    iframe = f'<iframe src="http://localhost:{http_port}" style="width:100%; height:500px; border:1px solid #ccc;"></iframe>'
-    return HttpResponse(iframe)
+    try:
+        ttyd_processes[http_port] = subprocess.Popen(shlex.split(cmd))
+    except Exception as e:
+        return HttpResponse(f"Error al lanzar ttyd: {str(e)}", status=500)
+
+    return JsonResponse({"status": "ok", "http_port": http_port})
+
 
 
 @csrf_protect
@@ -241,3 +260,6 @@ def delete_table(request, name, table_type):
 
     except subprocess.CalledProcessError as e:
         return JsonResponse({'error': str(e)}, status=500)
+
+
+

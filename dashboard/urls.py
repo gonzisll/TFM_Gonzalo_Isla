@@ -5,6 +5,7 @@ urlpatterns = [
     #principales
     path('grafo/', views.grafo, name="grafo"),
     path('terminales/', views.terminales, name="terminales"),
+    
     path('ips/', views.ips, name="ips"),
 
     path('launch_ttyd/', views.launch_ttyd, name='launch_ttyd'), #mostrar terminales

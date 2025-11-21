@@ -1,5 +1,4 @@
 import json
-import networkx as nx
 
 def generar_grafo_json():
     ruta_gns3 = "/home/gonzalo/tfm/ucm/ucm.gns3"
@@ -41,17 +40,29 @@ def generar_grafo_json():
 
         return ICONOS["router"]
 
-    # Construir grafo en networkx para calcular posiciones deterministas
-    G = nx.Graph()
-    for nodo in nodes:
-        G.add_node(nodo["node_id"])
-    for link in links:
-        n1 = link["nodes"][0]["node_id"]
-        n2 = link["nodes"][1]["node_id"]
-        G.add_edge(n1, n2)
+    # --- Posiciones fijas: define tu diccionario aquí ---
+    posiciones_fijas = {
+        "CPD-Externo": (500, 100),
+        "CPD-Interno": (500, 400),
+        "Fac-Informatica1": (250, 300),
+        "Fac-Enfermeria": (250, 475),
+        "Fac-Derecho-Somosaguas": (650, 500),
+        "Fac-Fisica": (800, 400),
+        "NAT1": (600, 600),
+        "NAT2": (0, 400),
+        "NAT3": (400, 0),
+        "NAT4": (0, 100),
+        "SRV-1": (0, 550),
+        "SRV-2": (0, 200),
+        "SRV-3": (900, 400),
+        "SRV-4": (800, 600),
+        "Kali-Externo": (900, 100),
+        "Kali-Interno": (0, 300),
+        "IPS-Externo": (500, 0),
+        "IPS-Interno": (500, 600),
+        "Router-Compania": (800, 100),
 
-    # posiciones deterministas (cambiar seed si quiere otra distribución)
-    pos = nx.spring_layout(G, seed=42, scale=1000)
+    }
 
     # Formato Cytoscape.js
     cy_nodes = []
@@ -61,7 +72,7 @@ def generar_grafo_json():
         nodo_id = nodo["node_id"]
         nombre = nodo.get("name", nodo_id)
         tipo = nodo.get("node_type", "device")
-        x, y = pos.get(nodo_id, (0.0, 0.0))
+        x, y = posiciones_fijas.get(nombre, (0.0, 0.0))  # Si no hay posición, lo pone en (0,0)
 
         cy_nodes.append({
             "data": {

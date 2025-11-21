@@ -2,7 +2,7 @@
   hosts: ansible_hosts
   gather_facts: no
   vars:
-    nft_rules: []   # Se recibe desde la API
+    nft_rules: []
 
   tasks:
     - name: Aplicar cada regla NFT
