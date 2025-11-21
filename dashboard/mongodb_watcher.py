@@ -15,7 +15,7 @@ def watch_alerts():
 
     channel_layer = get_channel_layer()
 
-    print("👀 Escuchando cambios en MongoDB...")
+    print("Escuchando cambios en MongoDB...")
 
     try:
         # Change Stream con full_document para obtener el documento completo en inserts/updates

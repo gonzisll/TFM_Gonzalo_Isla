@@ -47,12 +47,6 @@ document.getElementById("open-panel").addEventListener("click", () => {
     const panel = document.getElementById("direccionamiento-panel");
     const tablaDiv = document.getElementById("tabla-direccionamiento");
 
-    // Alternar visibilidad del panel
-    if (panel.style.display === "block") {
-        panel.style.display = "none";
-        return;
-    }
-
     fetch("/tabla_direcciones/")
         .then(response => response.json())
         .then(data => {

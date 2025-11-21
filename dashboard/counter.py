@@ -159,7 +159,7 @@ def main():
         for _ in range(int(CHECK_INTERVAL)):
             if not running:
                 break
-            time.sleep(1)
+            time.sleep(0.5)
 
     logging.info("Terminado.")
 

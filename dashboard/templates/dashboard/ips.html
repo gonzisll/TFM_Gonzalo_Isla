@@ -34,7 +34,7 @@
       <td>{{ alerta.dest_port }}</td>
       <td>{{ alerta.extra_info }}</td>
       <td style="text-align:center;">
-        <form method="post" action="/submit_alert/">
+        <form method="post" action="/form_submit_alert/">
           {% csrf_token %}
           <input type="hidden" name="alert_type" value="{{ alerta.alert_type|escape }}">
           <input type="hidden" name="category" value="{{ alerta.category|escape }}">
@@ -78,7 +78,7 @@ window.goToNFT = function(data) {
     const form = document.createElement("form");
 
     form.method = "POST";
-    form.action = "/submit_alert/";
+    form.action = "/form_submit_alert/";
 
     for (const key in data) {
         const input = document.createElement("input");
@@ -98,41 +98,7 @@ window.goToNFT = function(data) {
     form.submit();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  const socket = new WebSocket("ws://" + window.location.host + "/ws/alertas/");
-  socket.onopen = () => console.log("🔌 Conectado al WebSocket");
-  socket.onerror = (err) => console.error("❌ Error WS:", err);
 
-  socket.onmessage = function(event) {
-    const data = JSON.parse(event.data);
-    const tbody = document.querySelector("table tbody");
-
-    // build row elements safely instead of using innerHTML with unescaped JSON
-    const row = document.createElement("tr");
-    const cells = [
-      data.time, data.alert_type, data.category, data.severity,
-      data.protocol, data.source, data.src_port, data.destination,
-      data.dest_port, data.extra_info
-    ];
-    for (const text of cells) {
-      const td = document.createElement("td");
-      td.textContent = text ?? "";
-      row.appendChild(td);
-    }
-
-    const tdBtn = document.createElement("td");
-    tdBtn.style.textAlign = "center";
-    const btn = document.createElement("button");
-    btn.className = "nft-btn";
-    btn.type = "button";
-    btn.textContent = "➕ NFT";
-    btn.addEventListener("click", () => window.goToNFT(data));
-    tdBtn.appendChild(btn);
-    row.appendChild(tdBtn);
-
-    tbody.appendChild(row);
-  };
-});
 </script>
 {% endblock %}
 

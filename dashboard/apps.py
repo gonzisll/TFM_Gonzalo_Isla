@@ -1,4 +1,5 @@
 from django.apps import AppConfig
+from .mongodb_watcher import watch_alerts
 import threading
 import os
 
@@ -12,8 +13,6 @@ class DashboardConfig(AppConfig):
         if os.environ.get("RUN_MAIN") != "true":
             return
 
-        from .mongodb_watcher import watch_alerts
 
         watcher_thread = threading.Thread(target=watch_alerts, daemon=True)
         watcher_thread.start()
-        print("🚀 Watcher de MongoDB iniciado dentro del proceso Django")
