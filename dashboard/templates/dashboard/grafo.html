@@ -6,17 +6,6 @@
 
 <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
 
-<style>
-    #cy {
-        width: 90%;
-        height: 1000px;
-        border: 1px solid #444;
-        background: #f5f5f5;
-    }
-    #terminal-container { margin-top: 20px; }
-    #ttyd-container, #vnc-container { margin-top: 10px; }
-</style>
-
 <div id="cy"></div>
 
 <div id="terminal-container">
@@ -35,11 +24,13 @@ var cy = cytoscape({
         {
             selector: 'node',
             style: {
+                'width': 70,
+                'height': 70,
                 'background-opacity': 0,
                 'background-fit': 'cover',
                 'background-image': 'data(image)',
                 'label': 'data(label)',
-                'font-size': '12px',
+                'font-size': '20px',
                 'text-valign': 'bottom',
                 'text-halign': 'center'
             }
@@ -47,9 +38,9 @@ var cy = cytoscape({
         {
             selector: 'edge',
             style: {
-                'width': 2,
+                'width': 6,
                 'line-color': '#666',
-                'target-arrow-shape': 'triangle',
+                'target-arrow-shape': 'none',
                 'target-arrow-color': '#666',
                 'curve-style': 'bezier'
             }

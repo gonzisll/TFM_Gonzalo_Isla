@@ -20,7 +20,7 @@
           <label data-info='Familia de protocolos de nftables: ip, ipv6, inet, arp, bridge o netdev'>Familia</label>
           <select name="familia">
             <option {% if data.familia == 'ip' %}selected{% endif %}>ip</option>
-            <option {% if data.familia == 'ipv6' %}selected{% endif %}>ipv6</option>
+            <option {% if data.familia == 'ip6' %}selected{% endif %}>ip6</option>
             <option {% if data.familia == 'inet' %}selected{% endif %}>inet</option>
             <option {% if data.familia == 'arp' %}selected{% endif %}>arp</option>
             <option {% if data.familia == 'bridge' %}selected{% endif %}>bridge</option>
@@ -274,54 +274,111 @@
     showSection(current);
   }));
 
+  function isValid(v) {
+    if (v === null || v === undefined) return false;
+    const s = String(v).trim();
+    if (s === '') return false;
+    const bad = ['None', '{None}', 'null', 'none', '<None>'];
+    return !bad.includes(s);
+  }
+
+  function isIPv6(addr) {
+    return addr && addr.includes(':');
+  }
+
   function generateRules() {
     const form = document.getElementById('nftForm');
-    const familia = form.familia.value || 'inet';
-    const tabla = form.tabla.value || 'filter';
-    const proto = form.proto.value || 'all';
-    const src = form.src.value;
-    const dst = form.dst.value;
-    const src_port = form.src_port.value;
-    const dst_port = form.dst_port.value;
-    const accion = form.accion.value || 'drop';
-    const comment = form.final_comment.value || form.descripcion.value;
+    let familia = isValid(form.familia.value) ? form.familia.value : 'inet';
+    const tabla = isValid(form.tabla.value) ? form.tabla.value : 'filter';
+    const cadena = isValid(form.cadena.value) ? form.cadena.value : 'input';
+    const proto = isValid(form.proto.value) ? form.proto.value : 'all';
+    const src = isValid(form.src.value) ? form.src.value : '';
+    const dst = isValid(form.dst.value) ? form.dst.value : '';
+    const src_port = isValid(form.src_port.value) ? form.src_port.value : '';
+    const dst_port = isValid(form.dst_port.value) ? form.dst_port.value : '';
+    const accion = isValid(form.accion.value) ? form.accion.value : 'drop';
+    let comment = isValid(form.final_comment.value) ? form.final_comment.value
+                  : (isValid(form.descripcion.value) ? form.descripcion.value : '');
+    if (isValid(comment)) {
+      comment = comment.replace(/"/g, '\\\\"');    
+   }
+    // Detectar si alguna dirección es IPv6
+    const hasIPv6 = isIPv6(src) || isIPv6(dst);
 
-    // regla_invalid
-    let reglaInvalid = `nft add rule ${familia} ${tabla} regla_invalid`;
-    if (proto !== 'all') reglaInvalid += ` ${proto}`;
-    if (src) reglaInvalid += ` saddr ${src}`;
-    if (dst) reglaInvalid += ` daddr ${dst}`;
+    // Si el usuario seleccionó 'ip' pero hay direcciones IPv6, forzamos familia 'ipv6'.
+    // Si la familia es 'inet' mantenemos 'inet' (pero usaremos el prefijo ip/ip6 según los datos).
+    if (familia === 'ip' && hasIPv6) {
+        familia = 'ip6';
+    }
+
+    let addrPrefix = "";
+    if (familia === "ip") {
+        addrPrefix = "ip";
+    } else if (familia === "ip6") {
+        addrPrefix = "ip6";
+    } else if (familia === "inet") {
+        // Para inet usamos el prefijo según si hay IPv6 o no
+        addrPrefix = hasIPv6 ? "ip6" : "ip";
+    } else {
+        addrPrefix = ""; // arp, bridge, netdev u otros no usan prefijo ip/ip6
+    }
+
+    // Decide si incluir el proto: evitar poner tcp/udp si no hay puertos.
+    const shouldIncludeProto = (() => {
+        if (proto === 'all') return false;
+        if (proto === 'tcp' || proto === 'udp') {
+            return isValid(src_port) || isValid(dst_port);
+        }
+        // para icmp/icmpv6 u otros, sí incluir el proto aunque no haya puertos
+        return true;
+    })();
+
+    // Construir regla filter_invalid
+    let reglaInvalid = `nft add rule ${familia} ${tabla}_invalid ${cadena}`;
+    if (shouldIncludeProto && proto !== 'all') reglaInvalid += ` ${proto}`;
+    if (src) reglaInvalid += addrPrefix ? ` ${addrPrefix} saddr ${src}` : ` saddr ${src}`;
+    if (dst) reglaInvalid += addrPrefix ? ` ${addrPrefix} daddr ${dst}` : ` daddr ${dst}`;
     if (src_port) reglaInvalid += ` sport { ${src_port} }`;
     if (dst_port) reglaInvalid += ` dport { ${dst_port} }`;
     reglaInvalid += ` ${accion}`;
-    if (comment) reglaInvalid += ` comment "${comment}"`;
+    //if (comment) reglaInvalid += ` comment \"${comment}\"`;
 
-    // regla_check siempre counter accept
-    let reglaCheck = `nft add rule ${familia} ${tabla} regla_check`;
-    if (proto !== 'all') reglaCheck += ` ${proto}`;
-    if (src) reglaCheck += ` saddr ${src}`;
-    if (dst) reglaCheck += ` daddr ${dst}`;
+    // Construir regla filter_check
+    let reglaCheck = `nft add rule ${familia} ${tabla}_check ${cadena}`;
+    if (shouldIncludeProto && proto !== 'all') reglaCheck += ` ${proto}`;
+    if (src) reglaCheck += addrPrefix ? ` ${addrPrefix} saddr ${src}` : ` saddr ${src}`;
+    if (dst) reglaCheck += addrPrefix ? ` ${addrPrefix} daddr ${dst}` : ` daddr ${dst}`;
     if (src_port) reglaCheck += ` sport { ${src_port} }`;
     if (dst_port) reglaCheck += ` dport { ${dst_port} }`;
-    reglaCheck += ` counter accept`;
-    if (comment) reglaCheck += ` comment "${comment}"`;
+    reglaCheck += ` ${accion}`;    reglaCheck += ` nftrace set 1 counter accept`;
+    //if (comment) reglaCheck += ` comment \"${comment}\"`;
 
-    // Mostrar en textarea
+    // Mostrar reglas en textarea
     document.getElementById('finalRules').value = reglaInvalid + "\n" + reglaCheck;
   }
 
-  document.getElementById('addRuleBtn').addEventListener('click', () => {
-      const rules = document.getElementById('finalRules').value;
-
-      fetch("/ejecutar-nftables/", {
-          method: "POST",
-          headers: {
-              "Content-Type": "application/json",
-              "X-CSRFToken": getCookie("csrftoken"),
-          },
-          body: JSON.stringify({ rules: rules })
-      })
-
+  document.addEventListener('DOMContentLoaded', () => {
+    const addBtn = document.getElementById('addRuleBtn');
+    if (!addBtn) {
+        console.error('addRuleBtn no encontrado en el DOM');
+        return;
+    }
+    addBtn.addEventListener('click', () => {
+        const rules = document.getElementById('finalRules').value;
+        console.log("click addRuleBtn — reglas:", rules);
+        fetch("/ejecutar-nftables/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+            },
+            body: JSON.stringify({ rules: rules })
+        }).then(resp => {
+            console.log('fetch respuesta', resp.status);
+            return resp.text();
+        }).then(text => console.log('fetch body:', text))
+          .catch(err => console.error('fetch error:', err));
+    });
   });
 
   // Función para obtener el CSRF token de Django

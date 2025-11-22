@@ -204,6 +204,7 @@ def ejecutar_nftables(request):
     except json.JSONDecodeError:
         return JsonResponse({"error": "invalid JSON"}, status=400)
 
+    print("Reglas recibidas para ejecutar:", rules)
     playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/execute_nftable.yml")
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
 
@@ -213,6 +214,7 @@ def ejecutar_nftables(request):
              "--extra-vars", json.dumps({"nft_rules": rules})],
             capture_output=True, text=True, timeout=300
         )
+
         return JsonResponse({"status": "ok"})
 
     except Exception as e:
