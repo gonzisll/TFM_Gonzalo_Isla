@@ -6,10 +6,11 @@ import sys
 import signal
 import requests
 import logging
+import threading
 
 NFT = "nft"
 CHECK_INTERVAL = 1
-INACTIVE_SECONDS = 10  # para pruebas rápidas
+INACTIVE_SECONDS = 10
 VERBOSE = True
 
 TABLE_RE = re.compile(r"^\s*table\s+(\S+)\s+(\S+)")
@@ -17,7 +18,8 @@ CHAIN_RE = re.compile(r"^\s*chain\s+(\S+)")
 HANDLE_RE = re.compile(r"handle\s+(\d+)\b")
 
 running = True
-# ahora trackeamos por (family, table, handle)
+
+# tracking por (family, table, handle)
 first_seen = {}
 
 logging.basicConfig(level=logging.DEBUG if VERBOSE else logging.INFO,
@@ -53,10 +55,8 @@ def find_last_rules_in_check_tables(lines):
             for ln in buffer:
                 m_chain = CHAIN_RE.match(ln)
                 if m_chain:
-                    # registrar la última chain vista; no tomar el handle de este encabezado
                     last_chain = m_chain.group(1)
                     continue
-                # considerar handles en líneas que no son encabezados de chain (probables reglas)
                 m_handle = HANDLE_RE.search(ln)
                 if m_handle:
                     last_handle = int(m_handle.group(1))
@@ -67,7 +67,6 @@ def find_last_rules_in_check_tables(lines):
     for ln in lines:
         m_table = TABLE_RE.match(ln)
         if m_table:
-            # flush previous table block
             flush_table()
             current_family = m_table.group(1)
             current_table = m_table.group(2)
@@ -75,9 +74,10 @@ def find_last_rules_in_check_tables(lines):
             continue
         if current_table is not None:
             buffer.append(ln)
-    # flush last table
+
     flush_table()
     return results
+
 
 def delete_rule(family, table, chain, handle):
     cmd = [NFT, "delete", "rule"]
@@ -88,13 +88,14 @@ def delete_rule(family, table, chain, handle):
     if chain:
         cmd.append(chain)
     cmd.extend(["handle", str(handle)])
+
     try:
         logging.info("Ejecutando: %s", " ".join(cmd))
         subprocess.run(cmd, check=True, capture_output=True, text=True)
 
-        # ---- POST al eliminar la regla ----
+        # POST al eliminar
         try:
-            url = "http://192.168.43.15:8000/rule_timeout_deleted" 
+            url = "http://192.168.43.15:8000/rule_timeout_deleted"
             payload = {
                 "family": family,
                 "table": table,
@@ -108,7 +109,8 @@ def delete_rule(family, table, chain, handle):
             logging.error("Error enviando POST: %s", e)
 
     except subprocess.CalledProcessError as e:
-        logging.error("Error al eliminar handle %s: %s", handle, (e.stderr or e.stdout or "").strip())
+        logging.error("Error al eliminar handle %s: %s", handle,
+                      (e.stderr or e.stdout or "").strip())
 
 
 def handle_sig(signum, frame):
@@ -117,14 +119,56 @@ def handle_sig(signum, frame):
     running = False
 
 
+# --------------------------------------------
+# NUEVO: HILO PARA "nft monitor trace"
+# --------------------------------------------
+def monitor_trace():
+    global first_seen
+
+    cmd = [NFT, "monitor", "trace"]
+    logging.info("Iniciando nft monitor trace...")
+
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+        for line in proc.stdout:
+            if not running:
+                break
+
+            line = line.strip()
+            logging.debug("[TRACE] %s", line)
+
+            # Coincide con:
+            # trace id X inet filter_check input rule ...
+            m = re.search(r"trace id \S+ (\S+) (\S+) (\S+) rule", line)
+            if not m:
+                continue
+
+            family = m.group(1)
+            table = m.group(2)
+            chain = m.group(3)
+
+            # Buscar regla real a la que pertenece esta traza
+            for (fam, tbl, handle) in list(first_seen.keys()):
+                if fam == family and tbl == table:
+                    first_seen[(fam, tbl, handle)] = time.time()
+                    logging.info(f"TRACE MATCH → regla {(fam, tbl, handle)} alcanzada → contador reiniciado")
+
+
+# --------------------------------------------
+
+
 def main():
     if os.geteuid() != 0:
-        logging.warning("No ejecutado como root; solo lectura por ahora.")
+        logging.warning("No ejecutado como root; probablemente no funcionará totalmente.")
 
     signal.signal(signal.SIGINT, handle_sig)
     signal.signal(signal.SIGTERM, handle_sig)
 
-    logging.info("Iniciando loop (CHECK_INTERVAL=%ds INACTIVE_SECONDS=%ds)", CHECK_INTERVAL, INACTIVE_SECONDS)
+    # Lanzar hilo monitor trace
+    t = threading.Thread(target=monitor_trace, daemon=True)
+    t.start()
+
+    logging.info("Iniciando loop principal (CHECK_INTERVAL=%ds, INACTIVE_SECONDS=%ds)",
+                 CHECK_INTERVAL, INACTIVE_SECONDS)
 
     while running:
         lines = run_nft_list()
@@ -138,28 +182,30 @@ def main():
                 key = (family, table, handle)
                 ts = first_seen.get(key)
                 age = int(time.time() - ts) if ts else None
+
                 logging.info("Última regla en %s/%s (chain=%s handle=%s age=%s): %s",
-                             family or "<none>", table, chain or "<none>", handle,
+                             family, table, chain, handle,
                              age if age is not None else "<new>", line)
+
                 if key not in first_seen:
                     first_seen[key] = time.time()
 
                 if age is not None and age >= INACTIVE_SECONDS:
-                    logging.info("Handle %s supera INACTIVE_SECONDS (%ds) -> eliminar", handle, age)
+                    logging.info("Handle %s supera timeout (%ds) → eliminar", handle, age)
                     delete_rule(family, table, chain, handle)
                     first_seen.pop(key, None)
 
-        # limpiar first_seen que ya no existen
+        # limpiar first_seen de reglas que ya no existen
         seen_keys = {(fam, tbl, h) for (fam, tbl, _, h, _) in last_rules}
         for k in list(first_seen.keys()):
             if k not in seen_keys:
-                logging.debug("Handle %s ya no aparece -> eliminar del tracking", k)
+                logging.debug("Handle %s ya no existe en ruleset → limpiado", k)
                 first_seen.pop(k, None)
 
         for _ in range(int(CHECK_INTERVAL)):
             if not running:
                 break
-            time.sleep(0.5)
+            time.sleep(1)
 
     logging.info("Terminado.")
 

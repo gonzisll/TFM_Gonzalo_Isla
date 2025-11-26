@@ -359,10 +359,6 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const addBtn = document.getElementById('addRuleBtn');
-    if (!addBtn) {
-        console.error('addRuleBtn no encontrado en el DOM');
-        return;
-    }
     addBtn.addEventListener('click', () => {
         const rules = document.getElementById('finalRules').value;
         console.log("click addRuleBtn — reglas:", rules);
@@ -372,7 +368,7 @@
                 "Content-Type": "application/json",
                 "X-CSRFToken": getCookie("csrftoken"),
             },
-            body: JSON.stringify({ rules: rules })
+            body: JSON.stringify({ rules: rules, ips: document.getElementById('nftForm').ips.value }),
         }).then(resp => {
             console.log('fetch respuesta', resp.status);
             return resp.text();

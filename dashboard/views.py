@@ -89,17 +89,16 @@ def show_nft_rules(request):
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
 
     process = subprocess.run(
-        ["ansible-playbook", "-i", inventory, playbook],
+        ["ansible-playbook", "-i", inventory, "--limit", "interno", playbook],
         capture_output=True, text=True
     )
-
     raw_nft = ""
     for line in process.stdout.splitlines():
         if line.strip().startswith('"msg":'):
             raw_nft = line.split(":", 1)[1].strip().rstrip(",")
             raw_nft = raw_nft.strip('"').encode().decode("unicode_escape")
             break
-
+    
     nft_output = parse_nft_output(raw_nft)
 
     return render(request, "dashboard/show_nft_rules.html", {
@@ -196,6 +195,7 @@ def ejecutar_nftables(request):
     try:
         data = json.loads(request.body.decode("utf-8"))
         raw_rules = data.get("rules")
+        ips = data.get("ips", "")
         if not raw_rules:
             return JsonResponse({"error": '"rules" field missing or empty'}, status=400)
 
@@ -207,10 +207,14 @@ def ejecutar_nftables(request):
     print("Reglas recibidas para ejecutar:", rules)
     playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/execute_nftable.yml")
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
+    if ips== "CDP-Externo":
+        ips_utilizado = "externo"
+    else:
+        ips_utilizado = "interno"
 
     try:
         subprocess.run(
-            ["ansible-playbook", "-i", inventory, playbook,
+            ["ansible-playbook", "-i", inventory, "--limit", ips_utilizado, playbook,
              "--extra-vars", json.dumps({"nft_rules": rules})],
             capture_output=True, text=True, timeout=300
         )
