@@ -88,28 +88,58 @@ def show_nft_rules(request):
     playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/get_nftable.yml")
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
 
-    process = subprocess.run(
-        ["ansible-playbook", "-i", inventory, "--limit", "interno", playbook],
-        capture_output=True, text=True
-    )
-    raw_nft = ""
-    for line in process.stdout.splitlines():
-        if line.strip().startswith('"msg":'):
-            raw_nft = line.split(":", 1)[1].strip().rstrip(",")
-            raw_nft = raw_nft.strip('"').encode().decode("unicode_escape")
-            break
+    def get_raw_for_limit(limit_name):
+        try:
+            proc = subprocess.run(
+                ["ansible-playbook", "-i", inventory, "--limit", limit_name, playbook],
+                capture_output=True, text=True, check=True
+            )
+        except subprocess.CalledProcessError as e:
+            print(f"Ansible playbook failed for limit {limit_name}:", e.stderr)
+            return e.stderr
+        
+        print(f"Ansible output for limit {limit_name}:", proc.stdout)
+        raw = ""
+        for line in proc.stdout.splitlines():
+            if line.strip().startswith('"msg":'):
+                raw = line.split(":", 1)[1].strip().rstrip(",")
+                raw = raw.strip('"').encode().decode("unicode_escape")
+                break
+        return raw
     
-    nft_output = parse_nft_output(raw_nft)
 
+    raw_internal = get_raw_for_limit("interno")
+    raw_external = get_raw_for_limit("externo")
+
+    print("Raw Internal NFT Output:", raw_internal)
+    print("Raw External NFT Output:", raw_external)
+
+    nft_outputs = {
+        "Reglas Internas": parse_nft_output(raw_internal),
+        "Reglas Externas": parse_nft_output(raw_external)
+    }
     return render(request, "dashboard/show_nft_rules.html", {
-        "nft_output": nft_output
+        "nft_outputs": nft_outputs
     })
+
+
+
 
 
 def ips(request):
     client = MongoClient("mongodb://localhost:27017", replicaSet="rs0")
-    collection = client["ipv6_alerts"]["dashboard_alertasuricata"]
-    alertas = list(collection.find({}, {"_id": 0}))
+    collection_externo = client["ipv6_alerts"]["alertas_suricata_externo"]
+    collection_interno = client["ipv6_alerts"]["alertas_suricata_interno"]
+    alertas_externo = list(collection_externo.find({}, {"_id": 0}))
+    alertas_interno = list(collection_interno.find({}, {"_id": 0}))
+
+    for alerta in alertas_externo:
+        alerta["router"] = "CPD-Externo"
+    for alerta in alertas_interno:
+        alerta["router"] = "CPD-Interno"
+
+    alertas = alertas_externo + alertas_interno
+
     return render(request, "dashboard/ips.html", {"alertas": alertas})
 
 
@@ -195,7 +225,7 @@ def ejecutar_nftables(request):
     try:
         data = json.loads(request.body.decode("utf-8"))
         raw_rules = data.get("rules")
-        ips = data.get("ips", "")
+        router = data.get("router", "")
         if not raw_rules:
             return JsonResponse({"error": '"rules" field missing or empty'}, status=400)
 
@@ -204,17 +234,17 @@ def ejecutar_nftables(request):
     except json.JSONDecodeError:
         return JsonResponse({"error": "invalid JSON"}, status=400)
 
-    print("Reglas recibidas para ejecutar:", rules)
     playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/execute_nftable.yml")
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
-    if ips== "CDP-Externo":
-        ips_utilizado = "externo"
+    print("IPS seleccionado:", router)
+    if router == "Externo":
+        router_utilizado = "externo"
     else:
-        ips_utilizado = "interno"
+        router_utilizado = "interno"
 
     try:
         subprocess.run(
-            ["ansible-playbook", "-i", inventory, "--limit", ips_utilizado, playbook,
+            ["ansible-playbook", "-i", inventory, "--limit", router_utilizado, playbook,
              "--extra-vars", json.dumps({"nft_rules": rules})],
             capture_output=True, text=True, timeout=300
         )

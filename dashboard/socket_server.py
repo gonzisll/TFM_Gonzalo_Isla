@@ -7,7 +7,7 @@ PORT = 5000
 
 MONGO_URI = "mongodb://localhost:27017"
 DB_NAME = "ipv6_alerts"
-COLLECTION = "dashboard_alertasuricata"
+COLLECTION = "alertas_suricata_externo"
 
 CONVERT_SCRIPT = '/home/gonzalo/tfm/bbdd_gns3/convert_fast_to_json.py'
 LOG_PATH = '/home/gonzalo/tfm/bbdd_gns3/fast.log'

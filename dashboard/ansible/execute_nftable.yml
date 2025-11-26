@@ -1,5 +1,5 @@
 - name: Ejecutar reglas NFT en el CPD-Externo
-  hosts: ansible_hosts
+  hosts: externo, interno
   gather_facts: no
   vars:
     nft_rules: []

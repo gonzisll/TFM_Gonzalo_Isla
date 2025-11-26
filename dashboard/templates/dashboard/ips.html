@@ -7,6 +7,7 @@
 <table class="tabla-IPS">
   <thead>
     <tr>
+      <th>Router</th>
       <th>Tiempo</th>
       <th>Alert Type</th>
       <th>Category</th>
@@ -23,6 +24,7 @@
   <tbody>
     {% for alerta in alertas %}
     <tr>
+      <td>{{ alerta.router }}</td>
       <td>{{ alerta.time }}</td>
       <td>{{ alerta.alert_type }}</td>
       <td>{{ alerta.category }}</td>
@@ -36,6 +38,7 @@
       <td style="text-align:center;">
         <form method="post" action="/form_submit_alert/">
           {% csrf_token %}
+          <input type="hidden" name="router" value="{{ alerta.router|escape }}">
           <input type="hidden" name="alert_type" value="{{ alerta.alert_type|escape }}">
           <input type="hidden" name="category" value="{{ alerta.category|escape }}">
           <input type="hidden" name="protocol" value="{{ alerta.protocol|escape }}">
@@ -56,8 +59,15 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+<!-- DataTables CSS y JS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
 <script>
-// define helper and global function first (so onclick handlers can call it safely)
+// Función para enviar formularios NFT vía JS
 function getCookie(name) {
     let cookieValue = null;
     if (document.cookie && document.cookie !== "") {
@@ -98,7 +108,14 @@ window.goToNFT = function(data) {
     form.submit();
 }
 
-
+// Inicializar DataTables
+$(document).ready(function() {
+    $('.tabla-IPS').DataTable({
+        "order": [[1, "desc"]],  // ordena por "Tiempo" descendente al cargar
+        "columnDefs": [
+            { "orderable": true, "targets": "_all" } // todas las columnas ordenables
+        ]
+    });
+});
 </script>
 {% endblock %}
-

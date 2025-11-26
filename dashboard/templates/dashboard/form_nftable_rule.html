@@ -12,9 +12,9 @@
       <h3>1 - Principal</h3>
       <div class="form-grid">
         <label data-info='Elige si la regla se aplica a firewall externo o interno en tu topología'>IPS</label>
-        <select name="ips">
-          <option {% if data.ips == 'Externo' %}selected{% endif %}>Externo</option>
-          <option {% if data.ips == 'Interno' %}selected{% endif %}>Interno</option>
+        <select name="router">
+          <option {% if data.router == 'Externo' %}selected{% endif %}>Externo</option>
+          <option {% if data.router == 'Interno' %}selected{% endif %}>Interno</option>
         </select>
 
           <label data-info='Familia de protocolos de nftables: ip, ipv6, inet, arp, bridge o netdev'>Familia</label>
@@ -368,7 +368,7 @@
                 "Content-Type": "application/json",
                 "X-CSRFToken": getCookie("csrftoken"),
             },
-            body: JSON.stringify({ rules: rules, ips: document.getElementById('nftForm').ips.value }),
+            body: JSON.stringify({ rules: rules, router: document.getElementById('nftForm').router.value }),
         }).then(resp => {
             console.log('fetch respuesta', resp.status);
             return resp.text();

@@ -9,59 +9,62 @@
 <div class="card mb-3" style="background: transparent;">
     <div id="nft_output" style="padding:10px;">
 
-        {% for table in nft_output.tables %}
-        <div class="nft-table" data-handle="{{ table.handle }}">
-
-            <!-- TABLE HEADER -->
-            <div class="nft-header">
-                <div>
-                    <strong style="font-size: 1.2rem;">{{ table.table_type }}</strong>
-                    <strong style="font-size: 1.2rem;">{{ table.name }}</strong>
-                </div>
-
-                <div style="text-align:right;">
-                    <span class="muted">handle: {{ table.handle }}</span>
-                    <button class="btn-delete" onclick="deleteTable('{{ table.table_type }}','{{ table.name }}', '{{ table.handle }}')">Eliminar</button>
-
-                </div>
-            </div>
-
-
-            <!-- CHAINS -->
-            {% for chain in table.chains %}
-            <div class="nft-chain">
-
+        {% for title, nft_output in nft_outputs.items %}
+            <h3 style="text-align:center; margin-top:20px;">{{ title }}</h3>
+            {% for table in nft_output.tables %}
+                <div class="nft-table" data-handle="{{ table.handle }}">
+ 
+                <!-- TABLE HEADER -->
                 <div class="nft-header">
                     <div>
-                        <strong>{{ chain.name }}</strong>
-                        {% if chain.type %}<span class="muted">({{ chain.type }})</span>{% endif %}
-                        {% if chain.policy %}<span class="muted">policy: {{ chain.policy }}</span>{% endif %}
+                        <strong style="font-size: 1.2rem;">{{ table.table_type }}</strong>
+                        <strong style="font-size: 1.2rem;">{{ table.name }}</strong>
                     </div>
 
                     <div style="text-align:right;">
-                        <span class="muted">handle: {{ chain.handle }}</span>
+                        <span class="muted">handle: {{ table.handle }}</span>
+                        <button class="btn-delete" onclick="deleteTable('{{ table.table_type }}','{{ table.name }}', '{{ table.handle }}')">Eliminar</button>
+
                     </div>
                 </div>
 
 
-                <!-- RULES -->
-                {% for rule in chain.rules %}
-                <div class="nft-rule">
-                    <div style="font-family:monospace; white-space:pre-wrap;">
-                        {{ rule.line }}
+                <!-- CHAINS -->
+                {% for chain in table.chains %}
+                <div class="nft-chain">
+
+                    <div class="nft-header">
+                        <div>
+                            <strong>{{ chain.name }}</strong>
+                            {% if chain.type %}<span class="muted">({{ chain.type }})</span>{% endif %}
+                            {% if chain.policy %}<span class="muted">policy: {{ chain.policy }}</span>{% endif %}
+                        </div>
+
+                        <div style="text-align:right;">
+                            <span class="muted">handle: {{ chain.handle }}</span>
+                        </div>
                     </div>
 
-                    <div class="rule-meta">
-                        <span class="muted">handle: {{ rule.handle }}</span>
 
+                    <!-- RULES -->
+                    {% for rule in chain.rules %}
+                    <div class="nft-rule">
+                        <div style="font-family:monospace; white-space:pre-wrap;">
+                            {{ rule.line }}
+                        </div>
+
+                        <div class="rule-meta">
+                            <span class="muted">handle: {{ rule.handle }}</span>
+
+                        </div>
                     </div>
+                    {% endfor %}
+
                 </div>
                 {% endfor %}
 
             </div>
             {% endfor %}
-
-        </div>
         {% endfor %}
 
     </div>
