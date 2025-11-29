@@ -3,6 +3,12 @@
 
 {% block content %}
 <div class="form-wrapper">
+  <div id="popupOverlay" class="popup-overlay" aria-hidden="true">
+    <div id="popup" class="popup" role="dialog" aria-live="polite">
+      <div id="popupIcon" class="popup-icon" aria-hidden="true"></div>
+      <div id="popupMessage" class="popup-message"></div>
+    </div>
+  </div>
   <h2 class="titulo">NFTABLE RULE</h2>
 
   <form id="nftForm">
@@ -359,24 +365,63 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const addBtn = document.getElementById('addRuleBtn');
-    addBtn.addEventListener('click', () => {
+    const overlay = document.getElementById('popupOverlay');
+    const popup = document.getElementById('popup');
+    const popupMsg = document.getElementById('popupMessage');
+    let popupTimeout = null;
+
+    function showPopup(message, type = 'success') {
+      popupMsg.textContent = message;
+      popup.className = 'popup ' + (type === 'success' ? 'success' : 'error');
+      overlay.classList.add('visible');
+      if (popupTimeout) clearTimeout(popupTimeout);
+      popupTimeout = setTimeout(() => {
+        overlay.classList.remove('visible');
+      },20000); // 20 segundos
+    }
+    // Cerrar al clicar fuera del cuadro
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) overlay.classList.remove('visible');
+    });
+
+    addBtn.addEventListener('click', async () => {
         const rules = document.getElementById('finalRules').value;
-        console.log("click addRuleBtn — reglas:", rules);
-        fetch("/ejecutar-nftables/", {
+        try {
+          const response = await fetch("/ejecutar-nftables/", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": getCookie("csrftoken"),
             },
             body: JSON.stringify({ rules: rules, router: document.getElementById('nftForm').router.value }),
-        }).then(resp => {
-            console.log('fetch respuesta', resp.status);
-            return resp.text();
-        }).then(text => console.log('fetch body:', text))
-          .catch(err => console.error('fetch error:', err));
+          });
+
+          // Intentar parsear JSON; si falla, caeremos al catch del .json()
+          let data = {};
+          try {
+            data = await response.json();
+          } catch (e) {
+            data = { stdout: '', stderr: 'Respuesta no JSON del servidor' };
+          }
+
+          const stdout = data.stdout || '';
+          const stderr = data.stderr || '';
+
+          // Considerar error si stdout contiene un marcador de error o si hay stderr
+          if (stdout.includes('[ERROR]') || (stderr && stderr.trim() !== '')) {
+            showPopup('Error al añadir reglas NFTables: ' + (stderr), 'error');
+            console.error('nft error response:', data);
+          } else {
+            showPopup('Reglas NFTables añadidas correctamente.\n' + (stdout || ''), 'success');
+            console.log('nft success response:', data);
+          }
+        } catch (err) {
+          console.error('fetch error:', err);
+          showPopup('Error en la conexión: ' + err, 'error');
+        }
     });
   });
-
+  
   // Función para obtener el CSRF token de Django
   function getCookie(name) {
       let cookieValue = null;

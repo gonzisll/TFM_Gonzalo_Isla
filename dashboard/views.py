@@ -236,21 +236,25 @@ def ejecutar_nftables(request):
 
     playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/execute_nftable.yml")
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
-    print("IPS seleccionado:", router)
     if router == "Externo":
         router_utilizado = "externo"
     else:
         router_utilizado = "interno"
 
     try:
-        subprocess.run(
-            ["ansible-playbook", "-i", inventory, "--limit", router_utilizado, playbook,
-             "--extra-vars", json.dumps({"nft_rules": rules})],
-            capture_output=True, text=True, timeout=300
+        result = subprocess.run(
+            [
+                "ansible-playbook", "-i", inventory,
+                "--limit", router_utilizado,
+                playbook,
+                "--extra-vars", json.dumps({"nft_rules": rules})
+            ],
+            capture_output=True,
+            text=True,
+            timeout=300
         )
-
-        return JsonResponse({"status": "ok"})
-
+        return JsonResponse({"stdout": result.stdout, "stderr": result.stderr})
+        
     except Exception as e:
         return JsonResponse({"error": str(e)})
 

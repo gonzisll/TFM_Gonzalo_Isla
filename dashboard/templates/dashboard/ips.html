@@ -7,20 +7,21 @@
 <table class="tabla-IPS">
   <thead>
     <tr>
-      <th>Router</th>
-      <th>Tiempo</th>
-      <th>Alert Type</th>
-      <th>Category</th>
-      <th>Severity</th>
-      <th>Protocol</th>
-      <th>Source</th>
-      <th>Src Port</th>
-      <th>Destination</th>
-      <th>Dest Port</th>
-      <th>Extra Info</th>
+      <th data-column="0">Router <span class="arrow">▾▴</span></th>
+      <th data-column="1">Tiempo <span class="arrow">▾▴</span></th>
+      <th data-column="2">Alert Type <span class="arrow">▾▴</span></th>
+      <th data-column="3">Category <span class="arrow">▾▴</span></th>
+      <th data-column="4">Severity <span class="arrow">▾▴</span></th>
+      <th data-column="5">Protocol <span class="arrow">▾▴</span></th>
+      <th data-column="6">Source <span class="arrow">▾▴</span></th>
+      <th data-column="7">Src Port <span class="arrow">▾▴</span></th>
+      <th data-column="8">Destination <span class="arrow">▾▴</span></th>
+      <th data-column="9">Dest Port <span class="arrow">▾▴</span></th>
+      <th data-column="10">Extra Info <span class="arrow">▾▴</span></th>
       <th style="width:70px; text-align:center;">NFT</th>
     </tr>
   </thead>
+
   <tbody>
     {% for alerta in alertas %}
     <tr>
@@ -59,13 +60,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<!-- jQuery -->
-<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-
-<!-- DataTables CSS y JS -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-
 <script>
 // Función para enviar formularios NFT vía JS
 function getCookie(name) {
@@ -107,15 +101,54 @@ window.goToNFT = function(data) {
     document.body.appendChild(form);
     form.submit();
 }
+document.addEventListener("DOMContentLoaded", function() {
+    const table = document.querySelector(".tabla-IPS");
+    if (!table) return;
+    const headers = Array.from(table.querySelectorAll("th")).filter(h => h.hasAttribute("data-column"));
+    if (!headers.length) {
+        console.warn("No se encontraron cabeceras con data-column");
+        return;
+    }
 
-// Inicializar DataTables
-$(document).ready(function() {
-    $('.tabla-IPS').DataTable({
-        "order": [[1, "desc"]],  // ordena por "Tiempo" descendente al cargar
-        "columnDefs": [
-            { "orderable": true, "targets": "_all" } // todas las columnas ordenables
-        ]
+    let sortDirections = {};
+    console.log(sortDirections);
+
+    headers.forEach(header => {
+        header.style.cursor = "pointer";
+        header.addEventListener("click", () => {
+            const columnIndex = parseInt(header.getAttribute("data-column"), 10);
+            const tbody = table.querySelector("tbody");
+            const rows = Array.from(tbody.querySelectorAll("tr"));
+
+            sortDirections[columnIndex] = !sortDirections[columnIndex];
+            const ascending = !!sortDirections[columnIndex];
+
+            rows.sort((rowA, rowB) => {
+                const cellA = (rowA.querySelectorAll("td")[columnIndex]?.innerText.trim() || "");
+                const cellB = (rowB.querySelectorAll("td")[columnIndex]?.innerText.trim() || "");
+
+                // Comparar números si es posible
+                const numA = parseFloat(cellA.replace(/[^\d\.\-]/g, ""));
+                const numB = parseFloat(cellB.replace(/[^\d\.\-]/g, ""));
+
+                if (!isNaN(numA) && !isNaN(numB)) {
+                    return ascending ? numA - numB : numB - numA;
+                }
+
+                return ascending
+                    ? cellA.localeCompare(cellB, undefined, { sensitivity: "base" })
+                    : cellB.localeCompare(cellA, undefined, { sensitivity: "base" });
+            });
+
+            tbody.replaceChildren(...rows);
+
+            // Actualizar clases de flechas
+            headers.forEach(h => h.classList.remove("asc", "desc"));
+            header.classList.add(ascending ? "asc" : "desc");
+        });
     });
 });
+
+
 </script>
 {% endblock %}
