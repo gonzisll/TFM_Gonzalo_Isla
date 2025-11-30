@@ -32,16 +32,19 @@ var cy = cytoscape({
                 'label': 'data(label)',
                 'font-size': '20px',
                 'text-valign': 'bottom',
-                'text-halign': 'center'
+                'text-halign': 'center',
+                'color': '#A38560',               // color del texto (ej. blanco)
+                'text-outline-color': '#000000', // contorno para mejor legibilidad
+                'text-outline-width': 3
             }
         },
         {
             selector: 'edge',
             style: {
                 'width': 6,
-                'line-color': '#666',
+                'line-color': '#888888',
                 'target-arrow-shape': 'none',
-                'target-arrow-color': '#666',
+                'target-arrow-color': '#888888',
                 'curve-style': 'bezier'
             }
         }
@@ -124,16 +127,16 @@ cy.on('tap', 'node', function(evt){
     } else {
         let puerto = null;
         switch (rawLabel) {
-            case 'cpd-interno': puerto = 5002; break;
-            case 'cpd-externo': puerto = 5006; break;
-            case 'fac-enfermeria': puerto = 5003; break;
-            case 'srv1': puerto = 5027; break;
-            case 'fac-informatica': puerto = 5004; break;
-            case 'srv2': puerto = 5019; break;
-            case 'fac-fisica': puerto = 5011; break;
-            case 'srv3': puerto = 5021; break;
-            case 'fac-derecho-somosaguas': puerto = 5015; break;
-            case 'srv4': puerto = 5023; break;
+            case 'cpd-interno1': puerto = 5018; break;
+            case 'cpd-externo1': puerto = 5011; break;
+            case 'fac-enfermeria': puerto = 5030; break;
+            case 'srv-1': puerto = 5027; break;
+            case 'fac-informatica': puerto = 5029; break;
+            case 'srv-2': puerto = 5019; break;
+            case 'fac-fisica': puerto = 5014; break;
+            case 'srv-3': puerto = 5021; break;
+            case 'fac-derecho-somosaguas': puerto = 5016; break;
+            case 'srv-4': puerto = 5023; break;
             default:
                 const found = rawLabel.match(/(\d{4})/);
                 puerto = found ? parseInt(found[1], 10) : null;

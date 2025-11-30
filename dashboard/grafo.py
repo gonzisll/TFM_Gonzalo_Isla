@@ -42,8 +42,8 @@ def generar_grafo_json():
 
     # --- Posiciones fijas: define tu diccionario aquí ---
     posiciones_fijas = {
-        "CPD-Externo": (500, 100),
-        "CPD-Interno": (500, 400),
+        "CPD-Externo1": (500, 100),
+        "CPD-Interno1": (500, 400),
         "Fac-Informatica1": (250, 300),
         "Fac-Enfermeria": (250, 500),
         "Fac-Derecho-Somosaguas": (650, 500),

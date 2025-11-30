@@ -21,10 +21,11 @@
                         <strong style="font-size: 1.2rem;">{{ table.name }}</strong>
                     </div>
 
-                    <div style="text-align:right;">
+                    <div style="text-align:left;">
                         <span class="muted">handle: {{ table.handle }}</span>
+                        {% if table.name != 'filter' and table.name != 'dup_table6' %}
                         <button class="btn-delete" onclick="deleteTable('{{ table.table_type }}','{{ table.name }}', '{{ table.handle }}')">Eliminar</button>
-
+                        {% endif %}
                     </div>
                 </div>
 

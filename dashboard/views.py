@@ -134,9 +134,9 @@ def ips(request):
     alertas_interno = list(collection_interno.find({}, {"_id": 0}))
 
     for alerta in alertas_externo:
-        alerta["router"] = "CPD-Externo"
+        alerta["router"] = "CPD-Externo1"
     for alerta in alertas_interno:
-        alerta["router"] = "CPD-Interno"
+        alerta["router"] = "CPD-Interno1"
 
     alertas = alertas_externo + alertas_interno
 
