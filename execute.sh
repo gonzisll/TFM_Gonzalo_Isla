@@ -27,6 +27,10 @@ NOVNC_PID_KALI_INTERNO=$!
 $NOVNC --vnc $VNC_TARGET_KALI_EXTERNO --listen $LISTEN_PORT_KALI_EXTERNO &
 NOVNC_PID_KALI_EXTERNO=$!
 
+# Iniciar socket_server.py en un "hilo" (background)
+python3 dashboard/socket_server.py &
+SOCKET_SERVER_PID=$!
+
 # Ejecutar servidor Django
 python manage.py runserver 0.0.0.0:8000
 
@@ -35,5 +39,7 @@ kill $NOVNC_PID_IPS_INTERNO
 kill $NOVNC_PID_IPS_EXTERNO
 kill $NOVNC_PID_KALI_INTERNO
 kill $NOVNC_PID_KALI_EXTERNO
+kill $SOCKET_SERVER_PID 2>/dev/null || true
+
 
 echo "noVNC detenido"

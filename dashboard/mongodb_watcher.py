@@ -14,8 +14,8 @@ def _watch_collection(collection, channel_layer, origin_name):
                     doc = change.get("fullDocument", {})
 
                     data = {
-                        "router": doc.get("router", ""),
-                        "time": doc.get("time", datetime.datetime.utcnow()),
+                        "router": doc.get(origin_name),
+                        "time": doc.get("time", datetime.datetime.now(datetime.timezone.utc)),
                         "alert_type": doc.get("alert_type", ""),
                         "category": doc.get("category", ""),
                         "severity": doc.get("severity", 0),
@@ -63,13 +63,13 @@ def watch_alerts():
     threads = []
     t_interno = threading.Thread(
         target=_watch_collection,
-        args=(collection_interno, channel_layer, "interno"),
+        args=(collection_interno, channel_layer, "CPD-Interno1"),
         name="watch_interno",
         daemon=True
     )
     t_externo = threading.Thread(
         target=_watch_collection,
-        args=(collection_externo, channel_layer, "externo"),
+        args=(collection_externo, channel_layer, "CPD-Externo1"),
         name="watch_externo",
         daemon=True
     )

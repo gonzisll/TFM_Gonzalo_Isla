@@ -7,13 +7,14 @@ PORT = 5000
 
 MONGO_URI = "mongodb://localhost:27017"
 DB_NAME = "ipv6_alerts"
-COLLECTION = "alertas_suricata_externo"
+COLLECTION_EXTERNO = "alertas_suricata_externo"
+COLLECTION_INTERNO = "alertas_suricata_interno"
 
 CONVERT_SCRIPT = '/home/gonzalo/tfm/bbdd_gns3/convert_fast_to_json.py'
 LOG_PATH = '/home/gonzalo/tfm/bbdd_gns3/fast.log'
 JSON_PATH = '/home/gonzalo/tfm/bbdd_gns3/bbdd.json'
 
-def process_alert_line(line):
+def process_alert_line(line, collection):
     """Ejecuta los comandos de conversión e importación."""
     print(f"[ALERTA] {line.strip()}")
     try:
@@ -27,7 +28,7 @@ def process_alert_line(line):
             [
                 'mongoimport',
                 '--db', DB_NAME,
-                '--collection', COLLECTION,
+                '--collection', collection,
                 '--file', JSON_PATH,
                 '--jsonArray'
             ],
@@ -49,7 +50,10 @@ def handle_client(conn, addr):
                 if line.strip():
                     with open(LOG_PATH, 'a') as log_file:
                         log_file.write(line)
-                    process_alert_line(line)
+                    if (addr[0] == '192.168.122.182'):  # IP del IPS interno
+                        process_alert_line(line, COLLECTION_INTERNO)
+                    else:
+                        process_alert_line(line, COLLECTION_EXTERNO)
     except Exception as e:
         print(f"[ERROR] Conexión {addr} fallida: {e}")
     finally:
