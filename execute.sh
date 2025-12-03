@@ -33,7 +33,7 @@ SOCKET_SERVER_PID=$!
 
 # Ejecutar servidor Django
 python manage.py runserver 0.0.0.0:8000
-
+#daphne -b 0.0.0.0 -p 8000 gns3_dashboard.asgi:application
 # Cuando cierres el runserver, también matar noVNC
 kill $NOVNC_PID_IPS_INTERNO
 kill $NOVNC_PID_IPS_EXTERNO

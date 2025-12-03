@@ -1,6 +1,9 @@
 import socket
-import subprocess
 import threading
+import re
+import json
+from datetime import datetime
+import pymongo
 
 HOST = '192.168.122.1'
 PORT = 5000
@@ -10,36 +13,75 @@ DB_NAME = "ipv6_alerts"
 COLLECTION_EXTERNO = "alertas_suricata_externo"
 COLLECTION_INTERNO = "alertas_suricata_interno"
 
-CONVERT_SCRIPT = '/home/gonzalo/tfm/bbdd_gns3/convert_fast_to_json.py'
-LOG_PATH = '/home/gonzalo/tfm/bbdd_gns3/fast.log'
-JSON_PATH = '/home/gonzalo/tfm/bbdd_gns3/bbdd.json'
+# Regex y helpers adaptados del convert_fast_to_json.py
+pattern = re.compile(
+    r'^(?P<timestamp>\S+)\s+\[\*\*\]\s+\[(?P<gid>\d+):(?P<sid>\d+):(?P<rev>\d+)\]\s+'
+    r'(?P<msg>.*?)\s+\[\*\*\]\s+\[Classification: (?P<classification>[^\]]*)\]\s+'
+    r'\[Priority: (?P<priority>\d+)\]\s+\{(?P<ipclass>[^\}]+)\}\s+'
+    r'(?P<src_raw>[^ ]+)\s+->\s+(?P<dst_raw>[^ ]+)'
+    r'( (?P<extra>.*))?$'
+)
 
-def process_alert_line(line, collection):
-    """Ejecuta los comandos de conversión e importación."""
-    print(f"[ALERTA] {line.strip()}")
+def split_addr(token):
+    m = re.match(r'^\[([^\]]+)\](?::(\d+))?$', token)
+    if m:
+        return m.group(1), m.group(2) or ""
+    if token.count(':') >= 2:
+        return token, ""
+    parts = token.rsplit(':', 1)
+    if len(parts) == 2 and parts[1].isdigit():
+        return parts[0], parts[1]
+    return token, ""
+
+def parse_alert_line(line):
+    """Parsea una línea de log y devuelve un dict listo para insertar en MongoDB."""
+    line = line.strip()
+    if not line:
+        return None
+    m = pattern.match(line)
+    if not m:
+        return None
     try:
-        subprocess.run(
-            ['/usr/bin/python3', CONVERT_SCRIPT],
-            check=True,
-            capture_output=True
-        )
-                
-        subprocess.run(
-            [
-                'mongoimport',
-                '--db', DB_NAME,
-                '--collection', collection,
-                '--file', JSON_PATH,
-                '--jsonArray'
-            ],
-            check=True,
-            capture_output=True
-        )
+        timestamp = datetime.strptime(m.group("timestamp"), "%d/%m/%Y-%H:%M:%S.%f").isoformat()
+    except Exception:
+        timestamp = m.group("timestamp")
+    # tomar protocolo como primer token del msg (p. ej. "SURICATA" en "SURICATA FRAG ...")
+    msg = m.group("msg") or ""
+    protocol = msg.split()[0] if msg.split() else m.group("protocol") if m.groupdict().get("protocol") else ""
+    src, src_port = split_addr(m.group("src_raw"))
+    dst, dst_port = split_addr(m.group("dst_raw"))
+    alert = {
+        "time": timestamp,
+        "alert_type": protocol,
+        "category": m.group("classification") if m.group("classification") != "(null)" else "",
+        "severity": int(m.group("priority")),
+        "protocol": protocol,
+        "source": src,
+        "src_port": src_port,
+        "destination": dst,
+        "dest_port": dst_port,
+        "extra_info": m.group("extra") if m.group("extra") else "",
+        "raw_msg": msg
+    }
+    return alert
 
-        print("Alerta convertida e importada en MongoDB.")
-    except subprocess.CalledProcessError as e:
-        print("Error al procesar la alerta:")
-        print(e.stderr.decode(errors='ignore'))
+# Crear cliente mongo una vez (thread-safe)
+mongo_client = pymongo.MongoClient(MONGO_URI)
+db = mongo_client[DB_NAME]
+
+def process_alert_line(line, collection_name):
+    """Convierte la línea en dict e inserta en la colección MongoDB indicada."""
+    try:
+        print(line.strip())
+        alert = parse_alert_line(line)
+        if not alert:
+            print("[WARN] Línea no parseable, se ignora:", line.strip())
+            return
+        col = db[collection_name]
+        col.insert_one(alert)
+        print("Alerta insertada en MongoDB:", collection_name)
+    except Exception as e:
+        print("Error al procesar la alerta:", e)
 
 def handle_client(conn, addr):
     """Maneja una conexión de cliente en un hilo separado."""
@@ -48,9 +90,7 @@ def handle_client(conn, addr):
         with conn, conn.makefile('r') as f:
             for line in f:
                 if line.strip():
-                    with open(LOG_PATH, 'a') as log_file:
-                        log_file.write(line)
-                    if (addr[0] == '192.168.122.182'):  # IP del IPS interno
+                    if addr[0] == '192.168.122.182':  # IP del IPS interno
                         process_alert_line(line, COLLECTION_INTERNO)
                     else:
                         process_alert_line(line, COLLECTION_EXTERNO)
@@ -68,7 +108,6 @@ def main():
 
         while True:
             conn, addr = s.accept()
-            # Crear un hilo para cada cliente
             client_thread = threading.Thread(target=handle_client, args=(conn, addr), daemon=True)
             client_thread.start()
 

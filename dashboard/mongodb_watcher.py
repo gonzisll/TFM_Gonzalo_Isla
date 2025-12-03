@@ -27,7 +27,7 @@ def _watch_collection(collection, channel_layer, origin_name):
                         "extra_info": doc.get("extra_info", "")
                     }
 
-                    print(f"Recibido insert ({origin_name}):", json.dumps(data, default=str))
+                    #print(f"Recibido insert ({origin_name}):", json.dumps(data, default=str))
 
                     try:
                         async_to_sync(channel_layer.group_send)(
@@ -42,7 +42,7 @@ def _watch_collection(collection, channel_layer, origin_name):
                         print(f"Error enviando alerta al channel layer ({origin_name}):", e)
                         # opcional: continue para seguir procesando futuros cambios
 
-                    print(f"Alerta enviada al channel layer ({origin_name})")
+                    #print(f"Alerta enviada al channel layer ({origin_name})")
     except Exception as e:
         print(f"Error en watcher ({origin_name}):", e)
 # ...existing code...

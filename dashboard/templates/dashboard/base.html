@@ -40,7 +40,6 @@
 
     <!-- Botón flotante -->
     <button id="open-panel" class="open-panel-btn">Direccionamiento</button>
-
 <script>
 document.getElementById("open-panel").addEventListener("click", () => {
     const panel = document.getElementById("direccionamiento-panel");
@@ -93,13 +92,14 @@ document.getElementById("open-panel").addEventListener("click", () => {
                     <tr class="host-row" data-host="${host}">
                         <td>${host}</td>
                         <td>${red || "-"}</td>
-                        <td colspan="2" style="text-align:center; color: #0B2545;">(Click para ver interfaces)</td>
+                        <td>Interfaces</td>
+                        <td>Direcciones</td>
                     </tr>
                 `;
 
                 for (const interfaz in puertos) {
                     html += `
-                        <tr class="interface-row host-${host}" style="display: none;">
+                        <tr class="interface-row host-${host}" style="display: table-row;">
                             <td></td>
                             <td></td>
                             <td>${interfaz}</td>
@@ -112,16 +112,6 @@ document.getElementById("open-panel").addEventListener("click", () => {
             html += "</tbody></table>";
             tablaDiv.innerHTML = html;
             panel.style.display = "block";
-
-            // Toggle interfaces al hacer click en el host
-            tablaDiv.querySelectorAll(".host-row").forEach(row => {
-                row.addEventListener("click", () => {
-                    const host = row.getAttribute("data-host");
-                    tablaDiv.querySelectorAll(`.host-${host}`).forEach(subrow => {
-                        subrow.style.display = (subrow.style.display === "table-row") ? "none" : "table-row";
-                    });
-                });
-            });
         })
         .catch(err => {
             console.error("Error en fetch:", err);
@@ -131,5 +121,3 @@ document.getElementById("open-panel").addEventListener("click", () => {
 </script>
 </body>
 </html>
-
-
