@@ -17,6 +17,8 @@ from dashboard.models import AlertaSuricata
 from .tabla_direcciones import construir_json
 from .models import NftRule
 
+import subprocess, shlex, json
+
 
 logger = logging.getLogger(__name__)
 ttyd_processes = {}
@@ -192,9 +194,7 @@ def tabla_direcciones(request):
         return JsonResponse({"error": str(e)})
 
 
-from django.http import HttpResponse, JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-import subprocess, shlex, json
+
 
 ttyd_processes = {}  # Asegúrate de que existe a nivel global
 

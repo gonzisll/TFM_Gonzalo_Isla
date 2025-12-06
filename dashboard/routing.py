@@ -1,6 +1,7 @@
 from django.urls import re_path
-from . import channel_layer_consumers as consumers
+from . import channel_layer_consumers
 
 websocket_urlpatterns = [
-    re_path(r"ws/alertas/$", consumers.SuricataConsumer.as_asgi()),
+    re_path(r'ws/alertas/$', channel_layer_consumers.SuricataConsumer.as_asgi()),
 ]
+

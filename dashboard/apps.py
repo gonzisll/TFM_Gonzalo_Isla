@@ -13,6 +13,4 @@ class DashboardConfig(AppConfig):
         if os.environ.get("RUN_MAIN") != "true":
             return
 
-
-        watcher_thread = threading.Thread(target=watch_alerts, daemon=True)
-        watcher_thread.start()
+        watch_alerts()
