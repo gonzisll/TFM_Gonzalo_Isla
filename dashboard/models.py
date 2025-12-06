@@ -2,6 +2,7 @@ from django.db import models
 
 class AlertaSuricata(models.Model):
     router = models.CharField(max_length=100)  
+    count = models.IntegerField()
     time = models.DateTimeField()
     alert_type = models.CharField(max_length=200)
     category = models.CharField(max_length=200)

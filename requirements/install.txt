@@ -35,6 +35,8 @@ requests apt-get install python3-requests
 
 shutil:
 apt install --reinstall python3 python3-minimal python3-lib2to3 python3-distutils
+# Instalar Python 3 completo y pip
+apt install --reinstall python3 python3-minimal python3-venv python3-pip
 
 
 db.alertas_suricata_externo.insertOne({

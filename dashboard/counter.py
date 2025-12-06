@@ -4,9 +4,10 @@ import time
 import os
 import sys
 import signal
-import requests
 import logging
 import threading
+import json
+from urllib import request, error
 
 NFT = "nft"
 CHECK_INTERVAL = 1
@@ -37,11 +38,6 @@ def run_nft_list():
 
 
 def find_last_rules_in_check_tables(lines):
-    """
-    Devuelve lista de tuplas (family, table_name, last_chain, last_handle, last_line)
-    para cada tabla cuyo nombre contiene "_check".
-    Se ignoran handles que pertenecen al encabezado de chain.
-    """
     results = []
     current_table = None
     current_family = None
@@ -93,7 +89,7 @@ def delete_rule(family, table, chain, handle):
         logging.info("Ejecutando: %s", " ".join(cmd))
         subprocess.run(cmd, check=True, capture_output=True, text=True)
 
-        # POST al eliminar
+        # POST al eliminar usando urllib
         try:
             url = "http://192.168.43.15:8000/rule_timeout_deleted"
             payload = {
@@ -103,9 +99,11 @@ def delete_rule(family, table, chain, handle):
                 "handle": handle,
                 "evento": "regla_eliminada"
             }
-            requests.post(url, json=payload, timeout=2)
-            logging.info("POST enviado a %s", url)
-        except Exception as e:
+            data = json.dumps(payload).encode("utf-8")
+            req = request.Request(url, data=data, headers={'Content-Type': 'application/json'})
+            with request.urlopen(req, timeout=2) as resp:
+                logging.info("POST enviado a %s, status=%s", url, resp.status)
+        except error.URLError as e:
             logging.error("Error enviando POST: %s", e)
 
     except subprocess.CalledProcessError as e:
@@ -119,9 +117,6 @@ def handle_sig(signum, frame):
     running = False
 
 
-# --------------------------------------------
-# NUEVO: HILO PARA "nft monitor trace"
-# --------------------------------------------
 def monitor_trace():
     global first_seen
 
@@ -136,8 +131,6 @@ def monitor_trace():
             line = line.strip()
             logging.debug("[TRACE] %s", line)
 
-            # Coincide con:
-            # trace id X inet filter_check input rule ...
             m = re.search(r"trace id \S+ (\S+) (\S+) (\S+) rule", line)
             if not m:
                 continue
@@ -146,14 +139,10 @@ def monitor_trace():
             table = m.group(2)
             chain = m.group(3)
 
-            # Buscar regla real a la que pertenece esta traza
             for (fam, tbl, handle) in list(first_seen.keys()):
                 if fam == family and tbl == table:
                     first_seen[(fam, tbl, handle)] = time.time()
                     logging.info(f"TRACE MATCH → regla {(fam, tbl, handle)} alcanzada → contador reiniciado")
-
-
-# --------------------------------------------
 
 
 def main():
@@ -163,7 +152,6 @@ def main():
     signal.signal(signal.SIGINT, handle_sig)
     signal.signal(signal.SIGTERM, handle_sig)
 
-    # Lanzar hilo monitor trace
     t = threading.Thread(target=monitor_trace, daemon=True)
     t.start()
 
@@ -195,7 +183,6 @@ def main():
                     delete_rule(family, table, chain, handle)
                     first_seen.pop(key, None)
 
-        # limpiar first_seen de reglas que ya no existen
         seen_keys = {(fam, tbl, h) for (fam, tbl, _, h, _) in last_rules}
         for k in list(first_seen.keys()):
             if k not in seen_keys:

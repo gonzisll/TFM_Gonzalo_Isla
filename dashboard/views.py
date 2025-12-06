@@ -128,20 +128,49 @@ def show_nft_rules(request):
 
 def ips(request):
     client = MongoClient("mongodb://localhost:27017", replicaSet="rs0")
-    collection_externo = client["ipv6_alerts"]["alertas_suricata_externo"]
-    collection_interno = client["ipv6_alerts"]["alertas_suricata_interno"]
-    alertas_externo = list(collection_externo.find({}, {"_id": 0}))
-    alertas_interno = list(collection_interno.find({}, {"_id": 0}))
+    db = client["ipv6_alerts"]
+    collection_externo = db["alertas_suricata_externo"]
+    collection_interno = db["alertas_suricata_interno"]
 
-    for alerta in alertas_externo:
-        alerta["router"] = "CPD-Externo1"
-    for alerta in alertas_interno:
-        alerta["router"] = "CPD-Interno1"
+    pipeline = [
+        {
+            "$group": {
+                "_id": {
+                    "alert_type": "$alert_type",
+                    "category": "$category",
+                    "severity": "$severity",
+                    "protocol": "$protocol",
+                    "source": "$source",
+                    "src_port": "$src_port",
+                    "destination": "$destination",
+                    "dest_port": "$dest_port",
+                    "extra_info": "$extra_info",
+                    "raw_msg": "$raw_msg"
+                },
+                "count": {"$sum": 1},
+                "time": {"$max": "$time"}
+            }
+        }
+    ]
+
+    def aggregate_and_flatten(collection, router_label):
+        docs = list(collection.aggregate(pipeline))
+        result = []
+        for d in docs:
+            _id = d.get("_id") or {}
+            row = dict(_id)  # copy grouped fields to top-level
+            row["count"] = d.get("count", 0)
+            row["time"] = d.get("time", [])
+            row["router"] = router_label
+            result.append(row)
+        return result
+
+    alertas_externo = aggregate_and_flatten(collection_externo, "CPD-Externo1")
+    alertas_interno = aggregate_and_flatten(collection_interno, "CPD-Interno1")
 
     alertas = alertas_externo + alertas_interno
 
     return render(request, "dashboard/ips.html", {"alertas": alertas})
-
 
 def nftable(request, temp_id=None):
     return render(request, "dashboard/form_nftable_rule.html", {

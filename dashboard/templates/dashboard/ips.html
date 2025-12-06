@@ -8,16 +8,17 @@
   <thead>
     <tr>
       <th data-column="0">Router <span class="arrow">▾▴</span></th>
-      <th data-column="1">Tiempo <span class="arrow">▾▴</span></th>
-      <th data-column="2">Alert Type <span class="arrow">▾▴</span></th>
-      <th data-column="3">Category <span class="arrow">▾▴</span></th>
-      <th data-column="4">Severity <span class="arrow">▾▴</span></th>
-      <th data-column="5">Protocol <span class="arrow">▾▴</span></th>
-      <th data-column="6">Source <span class="arrow">▾▴</span></th>
-      <th data-column="7">Src Port <span class="arrow">▾▴</span></th>
-      <th data-column="8">Destination <span class="arrow">▾▴</span></th>
-      <th data-column="9">Dest Port <span class="arrow">▾▴</span></th>
-      <th data-column="10">Extra Info <span class="arrow">▾▴</span></th>
+      <th data-column="1">Count <span class="arrow">▾▴</span></th>
+      <th data-column="2">Tiempo <span class="arrow">▾▴</span></th>
+      <th data-column="3">Alert Type <span class="arrow">▾▴</span></th>
+      <th data-column="4">Category <span class="arrow">▾▴</span></th>
+      <th data-column="5">Severity <span class="arrow">▾▴</span></th>
+      <th data-column="6">Protocol <span class="arrow">▾▴</span></th>
+      <th data-column="7">Source <span class="arrow">▾▴</span></th>
+      <th data-column="8">Src Port <span class="arrow">▾▴</span></th>
+      <th data-column="9">Destination <span class="arrow">▾▴</span></th>
+      <th data-column="10">Dest Port <span class="arrow">▾▴</span></th>
+      <th data-column="11">Extra Info <span class="arrow">▾▴</span></th>
       <th style="width:70px; text-align:center;">NFT</th>
     </tr>
   </thead>
@@ -26,6 +27,7 @@
     {% for alerta in alertas %}
     <tr>
       <td>{{ alerta.router }}</td>
+      <td>{{ alerta.count }}</td>
       <td>{{ alerta.time }}</td>
       <td>{{ alerta.alert_type }}</td>
       <td>{{ alerta.category }}</td>
@@ -40,6 +42,8 @@
         <form method="post" action="/form_submit_alert/">
           {% csrf_token %}
           <input type="hidden" name="router" value="{{ alerta.router|escape }}">
+          <input type="hidden" name="count" value="{{ alerta.count|escape }}">
+          <input type="hidden" name="time" value="{{ alerta.time|escape }}">
           <input type="hidden" name="alert_type" value="{{ alerta.alert_type|escape }}">
           <input type="hidden" name="category" value="{{ alerta.category|escape }}">
           <input type="hidden" name="protocol" value="{{ alerta.protocol|escape }}">
@@ -48,7 +52,6 @@
           <input type="hidden" name="destination" value="{{ alerta.destination|escape }}">
           <input type="hidden" name="dest_port" value="{{ alerta.dest_port|escape }}">
           <input type="hidden" name="extra_info" value="{{ alerta.extra_info|escape }}">
-          <input type="hidden" name="comment" value="regla {{ alerta.alert_type|escape }}">
           <button class="nft-btn" type="submit">➕</button>
         </form>
       </td>
@@ -101,53 +104,6 @@ window.goToNFT = function(data) {
     document.body.appendChild(form);
     form.submit();
 }
-document.addEventListener("DOMContentLoaded", function() {
-    const table = document.querySelector(".tabla-IPS");
-    if (!table) return;
-    const headers = Array.from(table.querySelectorAll("th")).filter(h => h.hasAttribute("data-column"));
-    if (!headers.length) {
-        console.warn("No se encontraron cabeceras con data-column");
-        return;
-    }
-
-    let sortDirections = {};
-    console.log(sortDirections);
-
-    headers.forEach(header => {
-        header.style.cursor = "pointer";
-        header.addEventListener("click", () => {
-            const columnIndex = parseInt(header.getAttribute("data-column"), 10);
-            const tbody = table.querySelector("tbody");
-            const rows = Array.from(tbody.querySelectorAll("tr"));
-
-            sortDirections[columnIndex] = !sortDirections[columnIndex];
-            const ascending = !!sortDirections[columnIndex];
-
-            rows.sort((rowA, rowB) => {
-                const cellA = (rowA.querySelectorAll("td")[columnIndex]?.innerText.trim() || "");
-                const cellB = (rowB.querySelectorAll("td")[columnIndex]?.innerText.trim() || "");
-
-                // Comparar números si es posible
-                const numA = parseFloat(cellA.replace(/[^\d\.\-]/g, ""));
-                const numB = parseFloat(cellB.replace(/[^\d\.\-]/g, ""));
-
-                if (!isNaN(numA) && !isNaN(numB)) {
-                    return ascending ? numA - numB : numB - numA;
-                }
-
-                return ascending
-                    ? cellA.localeCompare(cellB, undefined, { sensitivity: "base" })
-                    : cellB.localeCompare(cellA, undefined, { sensitivity: "base" });
-            });
-
-            tbody.replaceChildren(...rows);
-
-            // Actualizar clases de flechas
-            headers.forEach(h => h.classList.remove("asc", "desc"));
-            header.classList.add(ascending ? "asc" : "desc");
-        });
-    });
-});
 
 
 </script>

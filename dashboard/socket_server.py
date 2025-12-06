@@ -60,8 +60,7 @@ def parse_alert_line(line):
         "src_port": src_port,
         "destination": dst,
         "dest_port": dst_port,
-        "extra_info": m.group("extra") if m.group("extra") else "",
-        "raw_msg": msg
+        "extra_info": msg,
     }
     return alert
 
