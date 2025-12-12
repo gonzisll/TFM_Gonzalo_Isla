@@ -16,6 +16,5 @@ urlpatterns = [
     path('show_nft_rules/', views.show_nft_rules, name='show_nft_rules'), #mostrar reglas
     path("ejecutar-nftables/", views.ejecutar_nftables, name="ejecutar_nftables"), #crear nuevas reglas
     path("rule_timeout_deleted/", views.rule_timeout_deleted, name="rule_timeout_deleted"),   #timeout reglas
-    path('delete/table/<str:table_type>/<str:name>/', views.delete_table, name='delete_table'), #llamada a eliminar tabla botón
-
+    path('delete/rule/<str:host>/<str:table_type>/<str:name>/<str:chain_name>/<str:handle>/', views.delete_rule, name='delete_rule'), #llamada a eliminar regla botón
 ] 

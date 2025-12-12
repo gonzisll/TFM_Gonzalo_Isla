@@ -23,9 +23,6 @@
 
                     <div style="text-align:left;">
                         <span class="muted">handle: {{ table.handle }}</span>
-                        {% if table.name != 'filter' and table.name != 'dup_table6' %}
-                        <button class="btn-delete" onclick="deleteTable('{{ table.table_type }}','{{ table.name }}', '{{ table.handle }}')">Eliminar</button>
-                        {% endif %}
                     </div>
                 </div>
 
@@ -37,7 +34,6 @@
                     <div class="nft-header">
                         <div>
                             <strong>{{ chain.name }}</strong>
-                            {% if chain.type %}<span class="muted">({{ chain.type }})</span>{% endif %}
                             {% if chain.policy %}<span class="muted">policy: {{ chain.policy }}</span>{% endif %}
                         </div>
 
@@ -56,7 +52,9 @@
 
                         <div class="rule-meta">
                             <span class="muted">handle: {{ rule.handle }}</span>
-
+                            {% if table.name != 'dup_table6' %}
+                            <button class="btn-delete" onclick="deleteRule('{{ title }}{{ table.table_type }}','{{ table.name }}', '{{ chain.name }}', '{{ rule.handle }}')">Eliminar</button>
+                            {% endif %}
                         </div>
                     </div>
                     {% endfor %}
@@ -89,9 +87,9 @@
     return cookieValue;
 }
 
-function deleteTable(table_type, name, handle) {
+function deleteRule(host, table_type, name, chain_name, handle) {
 
-    fetch(`/delete/table/${table_type}/${name}/`, {
+    fetch(`/delete/rule/${host}/${table_type}/${name}/${chain_name}/${handle}/`, {
         method: 'POST',
         headers: {
             'X-CSRFToken': getCookie('csrftoken')
@@ -99,11 +97,10 @@ function deleteTable(table_type, name, handle) {
     })
     .then(response => {
         if (response.ok) {
-            alert('Tabla eliminada correctamente');
-            const tableDiv = document.querySelector(`.nft-table[data-handle="${handle}"]`);
+            const tableDiv = document.querySelector(`.nft-rule[data-handle="${handle}"]`);
             if (tableDiv) tableDiv.remove();
         } else {
-            alert('Error al eliminar la tabla');
+            alert('Error al eliminar la regla: ' + response.statusText);
         }
     })
     .catch(err => console.error(err));

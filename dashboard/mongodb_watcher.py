@@ -14,7 +14,7 @@ def _watch_collection(collection, channel_layer, origin_name):
                     doc = change.get("fullDocument", {})
 
                     data = {
-                        "router": doc.get(origin_name),
+                        "router": origin_name,
                         "time": doc.get("time", datetime.datetime.now(datetime.timezone.utc)),
                         "alert_type": doc.get("alert_type", ""),
                         "category": doc.get("category", ""),
@@ -27,7 +27,7 @@ def _watch_collection(collection, channel_layer, origin_name):
                         "extra_info": doc.get("extra_info", "")
                     }
 
-                    print(f"Recibido insert ({origin_name}):", json.dumps(data, default=str))
+                    #print(f"Recibido insert ({origin_name}):", json.dumps(data, default=str))
 
                     try:
                         async_to_sync(channel_layer.group_send)(

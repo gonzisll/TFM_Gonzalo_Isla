@@ -16,14 +16,6 @@ class SuricataConsumer(AsyncWebsocketConsumer):
         print("Enviando alerta al cliente:", event)
         data = event.get("data", {}) if isinstance(event, dict) else {}
 
-        # Determinar colección/origen (se aceptan claves comunes)
-        collection = (event.get("collection"))
-        
-        if collection and "extern" in str(collection).lower():
-            data = {"router": "CPD-Externo1", **data}
-        else:
-            data = {"router": "CPD-Interno1", **data}
-
         # Convertir datetime a string (formato legible)
         for key, value in data.items():
             if isinstance(value, datetime):
@@ -33,3 +25,5 @@ class SuricataConsumer(AsyncWebsocketConsumer):
 
         # Enviar al navegador
         await self.send(text_data=json.dumps(data))
+
+

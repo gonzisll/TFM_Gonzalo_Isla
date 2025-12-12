@@ -338,29 +338,18 @@
         // para icmp/icmpv6 u otros, sí incluir el proto aunque no haya puertos
         return true;
     })();
-
-    // Construir regla filter_invalid
-    let reglaInvalid = `nft add rule ${familia} ${tabla}_invalid ${cadena}`;
-    if (shouldIncludeProto && proto !== 'all') reglaInvalid += ` ${proto}`;
-    if (src) reglaInvalid += addrPrefix ? ` ${addrPrefix} saddr ${src}` : ` saddr ${src}`;
-    if (dst) reglaInvalid += addrPrefix ? ` ${addrPrefix} daddr ${dst}` : ` daddr ${dst}`;
-    if (src_port) reglaInvalid += ` sport { ${src_port} }`;
-    if (dst_port) reglaInvalid += ` dport { ${dst_port} }`;
-    reglaInvalid += ` ${accion}`;
-    //if (comment) reglaInvalid += ` comment \"${comment}\"`;
-
     // Construir regla filter_check
-    let reglaCheck = `nft add rule ${familia} ${tabla}_check ${cadena}`;
-    if (shouldIncludeProto && proto !== 'all') reglaCheck += ` ${proto}`;
-    if (src) reglaCheck += addrPrefix ? ` ${addrPrefix} saddr ${src}` : ` saddr ${src}`;
-    if (dst) reglaCheck += addrPrefix ? ` ${addrPrefix} daddr ${dst}` : ` daddr ${dst}`;
-    if (src_port) reglaCheck += ` sport { ${src_port} }`;
-    if (dst_port) reglaCheck += ` dport { ${dst_port} }`;
-    reglaCheck += ` ${accion}`;    reglaCheck += ` nftrace set 1 counter accept`;
-    //if (comment) reglaCheck += ` comment \"${comment}\"`;
+    let new_rule = `nft add rule ${familia} ${tabla}_check ${cadena}`;
+    if (shouldIncludeProto && proto !== 'all') new_rule += ` ${proto}`;
+    if (src) new_rule += addrPrefix ? ` ${addrPrefix} saddr ${src}` : ` saddr ${src}`;
+    if (dst) new_rule += addrPrefix ? ` ${addrPrefix} daddr ${dst}` : ` daddr ${dst}`;
+    if (src_port) new_rule += ` sport { ${src_port} }`;
+    if (dst_port) new_rule += ` dport { ${dst_port} }`;
+    new_rule += ` ${accion}`;    new_rule += ` nftrace set 1 counter drop`;
+    //if (comment) new_rule += ` comment \"${comment}\"`;
 
     // Mostrar reglas en textarea
-    document.getElementById('finalRules').value = reglaInvalid + "\n" + reglaCheck;
+    document.getElementById('finalRules').value = new_rule;
   }
 
   document.addEventListener('DOMContentLoaded', () => {

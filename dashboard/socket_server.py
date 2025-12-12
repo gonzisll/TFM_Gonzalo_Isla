@@ -71,14 +71,14 @@ db = mongo_client[DB_NAME]
 def process_alert_line(line, collection_name):
     """Convierte la línea en dict e inserta en la colección MongoDB indicada."""
     try:
-        print(line.strip())
+        #print(line.strip())
         alert = parse_alert_line(line)
         if not alert:
             print("[WARN] Línea no parseable, se ignora:", line.strip())
             return
         col = db[collection_name]
         col.insert_one(alert)
-        print("Alerta insertada en MongoDB:", collection_name)
+        #print("Alerta insertada en MongoDB:", collection_name)
     except Exception as e:
         print("Error al procesar la alerta:", e)
 

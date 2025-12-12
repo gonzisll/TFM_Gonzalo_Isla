@@ -154,6 +154,7 @@ def ips(request):
             }
         }
     ]
+    from datetime import datetime
 
     def aggregate_and_flatten(collection, router_label):
         docs = list(collection.aggregate(pipeline))
@@ -167,10 +168,22 @@ def ips(request):
             result.append(row)
         return result
 
+    def normalize_time(val):
+        if isinstance(val, datetime):
+            return val
+        if isinstance(val, str):
+            try:
+                return datetime.fromisoformat(val)
+            except ValueError:
+                return datetime.min
+        return datetime.min
+
     alertas_externo = aggregate_and_flatten(collection_externo, "CPD-Externo1")
     alertas_interno = aggregate_and_flatten(collection_interno, "CPD-Interno1")
 
     alertas = alertas_externo + alertas_interno
+    alertas.sort(key=lambda a: normalize_time(a.get("time")), reverse=True)
+
 
     return render(request, "dashboard/ips.html", {"alertas": alertas})
 
@@ -253,12 +266,11 @@ def ejecutar_nftables(request):
 
     try:
         data = json.loads(request.body.decode("utf-8"))
-        raw_rules = data.get("rules")
+        rule = data.get("rules")
         router = data.get("router", "")
-        if not raw_rules:
+        if not rule:
             return JsonResponse({"error": '"rules" field missing or empty'}, status=400)
 
-        rules = [line.strip() for line in raw_rules.split("\n") if line.strip()]
 
     except json.JSONDecodeError:
         return JsonResponse({"error": "invalid JSON"}, status=400)
@@ -276,7 +288,7 @@ def ejecutar_nftables(request):
                 "ansible-playbook", "-i", inventory,
                 "--limit", router_utilizado,
                 playbook,
-                "--extra-vars", json.dumps({"nft_rules": rules})
+                "--extra-vars", json.dumps({"nft_rules": rule})
             ],
             capture_output=True,
             text=True,
@@ -308,17 +320,19 @@ def rule_timeout_deleted(request):
 
 
 @csrf_exempt
-def delete_table(request, name, table_type):
+def delete_rule(request, host, table_type, name, chain_name, handle):
     if request.method != "POST":
         return JsonResponse({'error': 'Método no permitido'}, status=405)
 
     try:
-        playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/delete_nft_table.yml")
-        inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
-
+        playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/delete_nft_rule.yml")
+        if host == "Reglas Internas":
+            host = "interno"
+        elif host == "Reglas Externas":
+            host = "externo"
         subprocess.run(
-            ["ansible-playbook", "-i", inventory, playbook,
-             "--extra-vars", f"table_name={name} table_type={table_type}"],
+            ["ansible-playbook", "-i", host, playbook,
+             "--extra-vars", f"table_name={name} table_type={table_type} chain_name={chain_name} handle={handle}"],
             check=True
         )
         return JsonResponse({'success': True})
