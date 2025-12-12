@@ -17,11 +17,13 @@ VERBOSE = True
 TABLE_RE = re.compile(r"^\s*table\s+(\S+)\s+(\S+)")
 CHAIN_RE = re.compile(r"^\s*chain\s+(\S+)")
 HANDLE_RE = re.compile(r"handle\s+(\d+)\b")
+COUNTER_RE = re.compile(r"counter\s+packets\s+(\d+)\s+bytes\s+(\d+)")
 
 running = True
 
-# tracking por (family, table, handle)
+# tracking por (family, table, chain, handle)
 first_seen = {}
+last_counters = {}
 
 logging.basicConfig(level=logging.DEBUG if VERBOSE else logging.INFO,
                     format="%(asctime)s %(levelname)s: %(message)s",
@@ -37,41 +39,43 @@ def run_nft_list():
         return []
 
 
-def find_last_rules_in_check_tables(lines):
+def find_block_rules_in_dup_table6(lines):
+    """
+    Encuentra todas las reglas (con handle) cuyos chains empiecen por block_
+    dentro de la tabla: table netdev dup_table6.
+    Devuelve tuplas (family, table, chain, handle, packets, bytes, line).
+    """
     results = []
     current_table = None
     current_family = None
-    buffer = []
-
-    def flush_table():
-        if current_table and "_check" in current_table:
-            last_handle = None
-            last_line = None
-            last_chain = None
-            for ln in buffer:
-                m_chain = CHAIN_RE.match(ln)
-                if m_chain:
-                    last_chain = m_chain.group(1)
-                    continue
-                m_handle = HANDLE_RE.search(ln)
-                if m_handle:
-                    last_handle = int(m_handle.group(1))
-                    last_line = ln.strip()
-            if last_handle is not None:
-                results.append((current_family, current_table, last_chain, last_handle, last_line))
+    current_chain = None
+    in_target_table = False
 
     for ln in lines:
         m_table = TABLE_RE.match(ln)
         if m_table:
-            flush_table()
             current_family = m_table.group(1)
             current_table = m_table.group(2)
-            buffer = []
+            in_target_table = (current_family == "netdev" and current_table == "dup_table6")
+            current_chain = None
             continue
-        if current_table is not None:
-            buffer.append(ln)
 
-    flush_table()
+        if not in_target_table:
+            continue
+
+        m_chain = CHAIN_RE.match(ln)
+        if m_chain:
+            current_chain = m_chain.group(1)
+            continue
+
+        m_handle = HANDLE_RE.search(ln)
+        if m_handle and current_chain and current_chain.startswith("block_"):
+            handle = int(m_handle.group(1))
+            m_counter = COUNTER_RE.search(ln)
+            packets = int(m_counter.group(1)) if m_counter else None
+            bytes_ = int(m_counter.group(2)) if m_counter else None
+            results.append((current_family, current_table, current_chain, handle, packets, bytes_, ln.strip()))
+
     return results
 
 
@@ -139,10 +143,10 @@ def monitor_trace():
             table = m.group(2)
             chain = m.group(3)
 
-            for (fam, tbl, handle) in list(first_seen.keys()):
-                if fam == family and tbl == table:
-                    first_seen[(fam, tbl, handle)] = time.time()
-                    logging.info(f"TRACE MATCH → regla {(fam, tbl, handle)} alcanzada → contador reiniciado")
+            for (fam, tbl, ch, handle) in list(first_seen.keys()):
+                if fam == family and tbl == table and ch == chain:
+                    first_seen[(fam, tbl, ch, handle)] = time.time()
+                    logging.info(f"TRACE MATCH → regla {(fam, tbl, ch, handle)} alcanzada → contador reiniciado")
 
 
 def main():
@@ -162,16 +166,32 @@ def main():
         lines = run_nft_list()
         logging.debug("Salida de nft list ruleset:\n%s", "\n".join(lines))
 
-        last_rules = find_last_rules_in_check_tables(lines)
-        if not last_rules:
-            logging.info("No se encontraron reglas en tablas *_check")
+        block_rules = find_block_rules_in_dup_table6(lines)
+
+        if not block_rules:
+            logging.info("No se encontraron reglas block_* en table netdev dup_table6")
         else:
-            for family, table, chain, handle, line in last_rules:
-                key = (family, table, handle)
+            for family, table, chain, handle, packets, bytes_, line in block_rules:
+                key = (family, table, chain, handle)
                 ts = first_seen.get(key)
                 age = int(time.time() - ts) if ts else None
 
-                logging.info("Última regla en %s/%s (chain=%s handle=%s age=%s): %s",
+                prev_pkts, prev_bytes = last_counters.get(key, (None, None))
+                counters_changed = (
+                    packets is not None and prev_pkts is not None and packets > prev_pkts
+                ) or (
+                    bytes_ is not None and prev_bytes is not None and bytes_ > prev_bytes
+                )
+
+                if counters_changed:
+                    first_seen[key] = time.time()
+                    age = 0
+                    logging.info("Contadores suben (pkts %s→%s, bytes %s→%s) → reinicio contador",
+                                 prev_pkts, packets, prev_bytes, bytes_)
+
+                last_counters[key] = (packets, bytes_)
+
+                logging.info("Regla en %s/%s (chain=%s handle=%s age=%s): %s",
                              family, table, chain, handle,
                              age if age is not None else "<new>", line)
 
@@ -182,12 +202,14 @@ def main():
                     logging.info("Handle %s supera timeout (%ds) → eliminar", handle, age)
                     delete_rule(family, table, chain, handle)
                     first_seen.pop(key, None)
+                    last_counters.pop(key, None)
 
-        seen_keys = {(fam, tbl, h) for (fam, tbl, _, h, _) in last_rules}
+        seen_keys = {(fam, tbl, ch, h) for (fam, tbl, ch, h, *_) in block_rules}
         for k in list(first_seen.keys()):
             if k not in seen_keys:
                 logging.debug("Handle %s ya no existe en ruleset → limpiado", k)
                 first_seen.pop(k, None)
+                last_counters.pop(k, None)
 
         for _ in range(int(CHECK_INTERVAL)):
             if not running:
