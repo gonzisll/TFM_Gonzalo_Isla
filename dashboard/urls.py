@@ -5,7 +5,7 @@ urlpatterns = [
     #principales
     path('grafo/', views.grafo, name="grafo"),
     
-    path('ips/', views.ips, name="ips"),
+    path('ids/', views.ids, name="ids"),
 
     path('launch_ttyd/', views.launch_ttyd, name='launch_ttyd'), #mostrar terminales
     path('form_submit_alert/', views.form_submit_alert, name='form_submit_alert'), #recibir alertas suricata
@@ -17,4 +17,6 @@ urlpatterns = [
     path("ejecutar-nftables/", views.ejecutar_nftables, name="ejecutar_nftables"), #crear nuevas reglas
     path("rule_timeout_deleted/", views.rule_timeout_deleted, name="rule_timeout_deleted"),   #timeout reglas
     path('delete/rule/<str:host>/<str:table_type>/<str:name>/<str:chain_name>/<str:handle>/', views.delete_rule, name='delete_rule'), #llamada a eliminar regla botón
+    path("clear_alerts/", views.clear_alerts, name="clear_alerts"),
+
 ] 

@@ -18,11 +18,22 @@ from .tabla_direcciones import construir_json
 from .models import NftRule
 
 import subprocess, shlex, json
+import pymongo
+from django.shortcuts import redirect
+from django.views.decorators.http import require_POST
 
 
 logger = logging.getLogger(__name__)
 ttyd_processes = {}
 TEMP_DATA = {}
+
+MONGO_URI = "mongodb://localhost:27017"
+DB_NAME = "ipv6_alerts"
+COLLECTION_RECTORADO = "alertas_suricata_rectorado"
+COLLECTION_CPD = "alertas_suricata_cpd"
+
+mongo_client = pymongo.MongoClient(MONGO_URI)
+db = mongo_client[DB_NAME]
 
 
 def grafo(request):
@@ -97,10 +108,13 @@ def show_nft_rules(request):
                 capture_output=True, text=True, check=True
             )
         except subprocess.CalledProcessError as e:
-            print(f"Ansible playbook failed for limit {limit_name}:", e.stderr)
-            return e.stderr
+            logger.error(f"Ansible playbook failed for limit {limit_name}")
+            logger.error(f"Return code: {e.returncode}")
+            logger.error(f"Stdout: {e.stdout}")
+            logger.error(f"Stderr: {e.stderr}")
+            return ""
         
-        print(f"Ansible output for limit {limit_name}:", proc.stdout)
+        logger.info(f"Ansible output for limit {limit_name}: {proc.stdout}")
         raw = ""
         for line in proc.stdout.splitlines():
             if line.strip().startswith('"msg":'):
@@ -109,16 +123,12 @@ def show_nft_rules(request):
                 break
         return raw
     
-
-    raw_internal = get_raw_for_limit("interno")
-    raw_external = get_raw_for_limit("externo")
-
-    print("Raw Internal NFT Output:", raw_internal)
-    print("Raw External NFT Output:", raw_external)
-
+    raw_cpd = get_raw_for_limit("grupo_cpd")
+    raw_rectorado = get_raw_for_limit("grupo_rectorado")
+    
     nft_outputs = {
-        "Reglas Internas": parse_nft_output(raw_internal),
-        "Reglas Externas": parse_nft_output(raw_external)
+        "Reglas CPD": parse_nft_output(raw_cpd),
+        "Reglas Rectorado": parse_nft_output(raw_rectorado)
     }
     return render(request, "dashboard/show_nft_rules.html", {
         "nft_outputs": nft_outputs
@@ -126,13 +136,11 @@ def show_nft_rules(request):
 
 
 
-
-
-def ips(request):
+def ids(request):
     client = MongoClient("mongodb://localhost:27017", replicaSet="rs0")
     db = client["ipv6_alerts"]
-    collection_externo = db["alertas_suricata_externo"]
-    collection_interno = db["alertas_suricata_interno"]
+    collection_rectorado = db["alertas_suricata_rectorado"]
+    collection_cpd = db["alertas_suricata_cpd"]
 
     pipeline = [
         {
@@ -178,14 +186,14 @@ def ips(request):
                 return datetime.min
         return datetime.min
 
-    alertas_externo = aggregate_and_flatten(collection_externo, "CPD-Externo1")
-    alertas_interno = aggregate_and_flatten(collection_interno, "CPD-Interno1")
+    alertas_rectorado = aggregate_and_flatten(collection_rectorado, "Rectorado")
+    alertas_cpd = aggregate_and_flatten(collection_cpd, "CPD")
 
-    alertas = alertas_externo + alertas_interno
+    alertas = alertas_rectorado + alertas_cpd
     alertas.sort(key=lambda a: normalize_time(a.get("time")), reverse=True)
 
 
-    return render(request, "dashboard/ips.html", {"alertas": alertas})
+    return render(request, "dashboard/ids.html", {"alertas": alertas})
 
 def nftable(request, temp_id=None):
     return render(request, "dashboard/form_nftable_rule.html", {
@@ -277,10 +285,10 @@ def ejecutar_nftables(request):
 
     playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/execute_nftable.yml")
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
-    if router == "Externo":
-        router_utilizado = "externo"
+    if router == "Rectorado":
+        router_utilizado = "grupo_rectorado"
     else:
-        router_utilizado = "interno"
+        router_utilizado = "grupo_cpd"
 
     try:
         result = subprocess.run(
@@ -326,10 +334,10 @@ def delete_rule(request, host, table_type, name, chain_name, handle):
 
     try:
         playbook = os.path.join(settings.BASE_DIR, "dashboard/ansible/delete_nft_rule.yml")
-        if host == "Reglas Internas":
-            host = "interno"
-        elif host == "Reglas Externas":
-            host = "externo"
+        if host == "Reglas CPD":
+            host = "grupo_cpd"
+        elif host == "Reglas Rectorado":
+            host = "grupo_rectorado"
         subprocess.run(
             ["ansible-playbook", "-i", host, playbook,
              "--extra-vars", f"table_name={name} table_type={table_type} chain_name={chain_name} handle={handle}"],
@@ -341,4 +349,9 @@ def delete_rule(request, host, table_type, name, chain_name, handle):
         return JsonResponse({'error': str(e)}, status=500)
 
 
+@require_POST
+def clear_alerts(request):
+    db[COLLECTION_RECTORADO].delete_many({})
+    db[COLLECTION_CPD].delete_many({})
+    return redirect("ids") 
 

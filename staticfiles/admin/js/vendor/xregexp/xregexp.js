@@ -828,7 +828,7 @@ function pad4(str) {
   return str;
 }
 /**
- * Checks for flag-related errors, and strips/applies flags in a leading mode modifier. Offloads
+ * Checks for flag-related errors, and strids/applies flags in a leading mode modifier. Offloads
  * the flag preparation logic from the `XRegExp` constructor.
  *
  * @private

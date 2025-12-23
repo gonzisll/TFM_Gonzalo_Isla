@@ -2,10 +2,14 @@
 {% block title %}Alertas Suricata{% endblock %}
 
 {% block content %}
-<meta http-equiv="refresh" content="5">
-<h2>Alertas de Suricata</h2>
+<meta http-equiv="refresh" content="60">
+<h2>Alertas de Suricata</h2> 
+<form method="post" action="/clear_alerts/" style="display:inline;">
+  {% csrf_token %}
+  <button type="submit" class="btn-delete">Borrar reglas</button>
+</form>
 
-<table class="tabla-IPS">
+<table class="tabla-IDS">
   <thead>
     <tr>
       <th data-column="0">Router <span class="arrow">▾▴</span></th>
@@ -20,7 +24,7 @@
       <th data-column="9">Destination <span class="arrow">▾▴</span></th>
       <th data-column="10">Dest Port <span class="arrow">▾▴</span></th>
       <th data-column="11">Extra Info <span class="arrow">▾▴</span></th>
-      <th style="width:70px; text-align:center;">NFT</th>
+      <th style="width:70px; text-align:center;">New Rule</th>
     </tr>
   </thead>
 

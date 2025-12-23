@@ -53,29 +53,28 @@ def watch_alerts():
         replicaSet="rs0"
     )
     db = client["ipv6_alerts"]
-    collection_interno = db["alertas_suricata_interno"]
-    collection_externo = db["alertas_suricata_externo"]
+    collection_cpd = db["alertas_suricata_cpd"]
+    collection_rectorado = db["alertas_suricata_rectorado"]
 
     channel_layer = get_channel_layer()
 
-    print("Iniciando watchers para interno y externo...")
+    print("Iniciando watchers para cpd y rectorado...")
 
     threads = []
-    t_interno = threading.Thread(
+    t_cpd = threading.Thread(
         target=_watch_collection,
-        args=(collection_interno, channel_layer, "CPD-Interno1"),
-        name="watch_interno",
+        args=(collection_cpd, channel_layer, "CPD"),
+        name="watch_cpd",
         daemon=True
     )
-    t_externo = threading.Thread(
+    t_rectorado = threading.Thread(
         target=_watch_collection,
-        args=(collection_externo, channel_layer, "CPD-Externo1"),
-        name="watch_externo",
+        args=(collection_rectorado, channel_layer, "Rectorado"),
+        name="watch_rectorado",
         daemon=True
     )
 
-    threads.extend([t_interno, t_externo])
-
+    threads.extend([t_cpd, t_rectorado])
     for t in threads:
         t.start()
 

@@ -1,5 +1,5 @@
 - name: Obtener reglas NFT
-  hosts: externo, interno
+  hosts: grupo_rectorado, grupo_cpd
   gather_facts: no
   tasks:
     - name: Ejecutar nft list ruleset

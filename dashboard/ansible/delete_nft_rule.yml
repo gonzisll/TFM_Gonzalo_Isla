@@ -1,5 +1,5 @@
 - name: Eliminar regla nft
-  hosts: externo, interno
+  hosts: grupo_rectorado, grupo_cpd
   tasks:
     - name: Ejecuta nft delete rule
       ansible.builtin.command:

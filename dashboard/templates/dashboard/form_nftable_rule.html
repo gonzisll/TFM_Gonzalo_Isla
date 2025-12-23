@@ -17,10 +17,10 @@
     <div class="section active" id="sec1">
       <h3>1 - Principal</h3>
       <div class="form-grid">
-        <label data-info='Elige si la regla se aplica a firewall externo o interno en tu topología'>IPS</label>
+        <label data-info='Elige si la regla se aplica en el Rectorado o en el CPD '>IDS</label>
         <select name="router">
-          <option {% if data.router == 'Externo' %}selected{% endif %}>Externo</option>
-          <option {% if data.router == 'Interno' %}selected{% endif %}>Interno</option>
+          <option {% if data.router == 'Rectorado' %}selected{% endif %}>Rectorado</option>
+          <option {% if data.router == 'CPD' %}selected{% endif %}>CPD</option>
         </select>
 
           <label data-info='Familia de protocolos de nftables: ip, ipv6, inet, arp, bridge o netdev'>Familia</label>
@@ -33,14 +33,6 @@
             <option {% if data.familia == 'netdev' %}selected{% endif %}>netdev</option>
           </select>
 
-          <label data-info='Tabla de nftables donde se añade la regla: filter, nat o mangle'>Tabla</label>
-          <input type="text" name="tabla" list="tablaList" value="{{ data.tabla|default:'filter' }}">
-          <datalist id="tablaList">
-            <option value="filter">
-            <option value="nat">
-            <option value="mangle">
-          </datalist>
-
           <label data-info='Cadena dentro de la tabla: input, output, forward, prerouting o postrouting'>Cadena</label>
           <input type="text" name="cadena" list="cadenaList" value="{{ data.cadena|default:'input' }}">
           <datalist id="cadenaList">
@@ -50,6 +42,11 @@
             <option value="prerouting">
             <option value="postrouting">
           </datalist>
+          
+          <!-- NOmbre de la regla-->
+          <label data-info='Nombre de la regla'>Tabla</label>
+          <input type="text" name="rule_name" placeholder="Nombre de la regla" value="{{ data.rule_name|default:'' }}">
+
 
           <label data-info='add crea, insert inserta en el índice, replace sustituye una regla existente'>Modo inserción</label>
           <select name="modo">
@@ -62,14 +59,9 @@
           <input type="number" min="0" name="index" placeholder="0">
 
           <label data-info='Prioridad de evaluación de la cadena nueva. Menor número se evalúa antes'>Prioridad cadena (si es nueva)</label>
-          <input type="number" name="priority" value="{{ data.priority|default:'20' }}">
+          <input type="number" name="priority" value="{{ data.priority|default:'-100' }}">
 
-          <label data-info='Política por defecto de la cadena: accept permite, drop bloquea. Solo al crear nueva cadena'>Política (si cadena nueva)</label>
-          <select name="policy">
-            <option value="">(sin cambiar)</option>
-            <option value="accept">accept</option>
-            <option value="drop">drop</option>
-          </select>
+
 
           <label data-info='Comentario que se añade a la regla para identificarla'>Comentario / descripción</label>
           <input type="text" name="descripcion" placeholder="Comentario" value="{{ data.extra_info|default:'' }}">
@@ -148,18 +140,6 @@
     <div class="section" id="sec3">
       <h3>3 - Acción</h3>
       <div class="form-grid">
-        <label data-info='Verbo final de la regla. Algunas acciones requieren parámetros'>Acción</label>
-        <select name="accion">
-          <option>accept</option>
-          <option>drop</option>
-          <option>reject</option>
-          <option>log</option>
-          <option>counter</option>
-          <option>queue</option>
-          <option>dup</option>
-          <option>jump</option>
-        </select>
-
         <label data-info='Cadena a la que saltar cuando la acción es jump'>Cadena destino (para jump)</label>
         <input type="text" name="jump_chain" placeholder="my_chain">
 
@@ -294,64 +274,88 @@
 
   function generateRules() {
     const form = document.getElementById('nftForm');
+
+    // Familia, cadena y tabla desde el formulario
     let familia = isValid(form.familia.value) ? form.familia.value : 'inet';
-    const tabla = isValid(form.tabla.value) ? form.tabla.value : 'filter';
     const cadena = isValid(form.cadena.value) ? form.cadena.value : 'input';
+
+    // El campo en HTML se llama rule_name (etiquetado como "Tabla"), úsalo como nombre de la tabla
+    const tabla = isValid(form.rule_name.value) ? form.rule_name.value : 'main';
+
+    // Nombre simbólico de la regla (no requerido por nft en CLI, pero lo dejamos para consistencia)
+    const regla = 'rule';
+
     const proto = isValid(form.proto.value) ? form.proto.value : 'all';
     const src = isValid(form.src.value) ? form.src.value : '';
     const dst = isValid(form.dst.value) ? form.dst.value : '';
     const src_port = isValid(form.src_port.value) ? form.src_port.value : '';
     const dst_port = isValid(form.dst_port.value) ? form.dst_port.value : '';
-    const accion = isValid(form.accion.value) ? form.accion.value : 'drop';
+
     let comment = isValid(form.final_comment.value) ? form.final_comment.value
-                  : (isValid(form.descripcion.value) ? form.descripcion.value : '');
+                  : (isValid(form.descripcion.value) ? `comment "${form.descripcion.value}"` : '');
     if (isValid(comment)) {
-      comment = comment.replace(/"/g, '\\\\"');    
-   }
-    // Detectar si alguna dirección es IPv6
+      // Si final_comment ya contiene 'comment ...', no lo duplicamos
+      const trimmed = comment.trim();
+      if (!trimmed.startsWith('comment')) {
+        const safe = trimmed.replace(/"/g, '\\"');
+        comment = `comment "${safe}"`;
+      }
+    }
+
     const hasIPv6 = isIPv6(src) || isIPv6(dst);
 
-    // Si el usuario seleccionó 'ip' pero hay direcciones IPv6, forzamos familia 'ipv6'.
-    // Si la familia es 'inet' mantenemos 'inet' (pero usaremos el prefijo ip/ip6 según los datos).
+    // Ajuste de familia si hay IPv6
     if (familia === 'ip' && hasIPv6) {
-        familia = 'ip6';
+      familia = 'ip6';
     }
 
-    let addrPrefix = "";
-    if (familia === "ip") {
-        addrPrefix = "ip";
-    } else if (familia === "ip6") {
-        addrPrefix = "ip6";
-    } else if (familia === "inet") {
-        // Para inet usamos el prefijo según si hay IPv6 o no
-        addrPrefix = hasIPv6 ? "ip6" : "ip";
+    let addrPrefix = '';
+    if (familia === 'ip') {
+      addrPrefix = 'ip';
+    } else if (familia === 'ip6') {
+      addrPrefix = 'ip6';
+    } else if (familia === 'inet') {
+      addrPrefix = hasIPv6 ? 'ip6' : 'ip';
     } else {
-        addrPrefix = ""; // arp, bridge, netdev u otros no usan prefijo ip/ip6
+      addrPrefix = '';
     }
 
-    // Decide si incluir el proto: evitar poner tcp/udp si no hay puertos.
+    // Incluir proto solo si procede
     const shouldIncludeProto = (() => {
-        if (proto === 'all') return false;
-        if (proto === 'tcp' || proto === 'udp') {
-            return isValid(src_port) || isValid(dst_port);
-        }
-        // para icmp/icmpv6 u otros, sí incluir el proto aunque no haya puertos
-        return true;
+      if (proto === 'all') return false;
+      if (proto === 'tcp' || proto === 'udp') {
+        return isValid(src_port) || isValid(dst_port);
+      }
+      return true; // icmp/icmpv6 u otros
     })();
-    // Construir regla filter_check
-    let new_rule = `nft add rule ${familia} ${tabla}_check ${cadena}`;
+
+    // Sintaxis correcta: nft add rule <family> <table> <chain> [expr...]
+    let new_rule = `nft add rule ${familia} ${tabla} ${cadena}`;
+
     if (shouldIncludeProto && proto !== 'all') new_rule += ` ${proto}`;
     if (src) new_rule += addrPrefix ? ` ${addrPrefix} saddr ${src}` : ` saddr ${src}`;
     if (dst) new_rule += addrPrefix ? ` ${addrPrefix} daddr ${dst}` : ` daddr ${dst}`;
-    if (src_port) new_rule += ` sport { ${src_port} }`;
-    if (dst_port) new_rule += ` dport { ${dst_port} }`;
-    new_rule += ` ${accion}`;    new_rule += ` nftrace set 1 counter drop`;
-    //if (comment) new_rule += ` comment \"${comment}\"`;
 
-    // Mostrar reglas en textarea
+    if (src_port) {
+      // soporta lista o rango; usamos set para múltiples
+      new_rule += src_port.includes(',') ? ` sport { ${src_port} }` : ` sport ${src_port}`;
+    }
+    if (dst_port) {
+      new_rule += dst_port.includes(',') ? ` dport { ${dst_port} }` : ` dport ${dst_port}`;
+    }
+
+    // Acción por defecto: trazado, contador y drop
+    new_rule += ` nftrace set 1 counter drop`;
+
+    if (isValid(comment)) {
+      new_rule += ` ${comment}`;
+    }
+
     document.getElementById('finalRules').value = new_rule;
   }
 
+  /***  BOTON ***/
+  
   document.addEventListener('DOMContentLoaded', () => {
     const addBtn = document.getElementById('addRuleBtn');
     const overlay = document.getElementById('popupOverlay');

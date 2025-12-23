@@ -97,7 +97,7 @@ select:focus {
 .btn,
 .open-panel-btn,
 .tab-button,
-.tabla-IPS .nft-btn {
+.tabla-IDS .nft-btn {
   background-color: #A38560;
   color: #ffffff;
   border: none;
@@ -112,7 +112,7 @@ select:focus {
 .btn:hover,
 .open-panel-btn:hover,
 .tab-button:hover,
-.tabla-IPS .nft-btn:hover {
+.tabla-IDS .nft-btn:hover {
   background-color: #eebf318f;
   transform: translateY(-1px);
 }
@@ -174,8 +174,8 @@ tr:hover {
   background-color: #A38560;
 }
 
-/* Tabla IPS */
-.tabla-IPS {
+/* Tabla IDS */
+.tabla-IDS {
   background: #A38560;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgb(0, 0, 0);
@@ -183,14 +183,14 @@ tr:hover {
   font-size: 14px;
 }
 
-.tabla-IPS th {
+.tabla-IDS th {
   background: #A38560;
   position: sticky;
   top: 0;
   z-index: 2;
 }
 
-.tabla-IPS td:last-child {
+.tabla-IDS td:last-child {
   text-align: center;
 }
 

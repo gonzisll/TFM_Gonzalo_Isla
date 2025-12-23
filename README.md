@@ -40,8 +40,8 @@ apt install --reinstall python3 python3-minimal python3-lib2to3 python3-distutil
 apt install --reinstall python3 python3-minimal python3-venv python3-pip
 
 
-db.alertas_suricata_externo.insertOne({
-  router: "CPD-Externo",
+db.alertas_suricata_rectorado.insertOne({
+  router: "CPD-Rectorado",
   time: ISODate("2025-10-25T16:43:18.795Z"),
   alert_type: "ICMPv6 Echo Request",
   category: "ICMPv6 Test",

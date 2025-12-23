@@ -119,17 +119,19 @@ cy.on('tap', 'node', function(evt){
     const rawLabel = (nodeData.label || '').toLowerCase();
 
     if (rawLabel.includes('kali')) {
-        const puerto = rawLabel.includes('informatica') ? 6082 : 6083;
+        const puerto = rawLabel.includes('interno') ? 6082 : 6083;
         abrirVNCNewWindow(puerto);
-    } else if (rawLabel.includes('ips')) {
+    } else if (rawLabel.includes('ip-externo2')) {
+        abrirVNCNewWindow(6079);
+    } else if (rawLabel.includes('ids')) {
         const puerto = rawLabel.includes('interno') ? 6081 : 6080;
         abrirVNCNewWindow(puerto);
     } else {
         let puerto = null;
         switch (rawLabel) {
-            case 'cpd-interno1': puerto = 5018; break;
-            case 'cpd-externo1': puerto = 5011; break;
-            case 'fac-enfermeria': puerto = 5030; break;
+            case 'cpd': puerto = 5018; break;
+            case 'rectorado': puerto = 5011; break;
+            case 'fac-farmacia': puerto = 5030; break;
             case 'srv-1': puerto = 5027; break;
             case 'fac-informatica': puerto = 5029; break;
             case 'srv-2': puerto = 5019; break;
@@ -137,6 +139,10 @@ cy.on('tap', 'node', function(evt){
             case 'srv-3': puerto = 5021; break;
             case 'fac-derecho-somosaguas': puerto = 5016; break;
             case 'srv-4': puerto = 5023; break;
+            case 'srv-5': puerto = 5025; break;
+            case 'router-compania': puerto = 5025; break;
+            case 'router-compania2': puerto = 5008; break;
+            
             default:
                 const found = rawLabel.match(/(\d{4})/);
                 puerto = found ? parseInt(found[1], 10) : null;

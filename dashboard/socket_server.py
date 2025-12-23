@@ -10,8 +10,8 @@ PORT = 5000
 
 MONGO_URI = "mongodb://localhost:27017"
 DB_NAME = "ipv6_alerts"
-COLLECTION_EXTERNO = "alertas_suricata_externo"
-COLLECTION_INTERNO = "alertas_suricata_interno"
+COLLECTION_RECTORADO = "alertas_suricata_rectorado"
+COLLECTION_CPD = "alertas_suricata_cpd"
 
 # Regex y helpers adaptados del convert_fast_to_json.py
 pattern = re.compile(
@@ -50,6 +50,17 @@ def parse_alert_line(line):
     protocol = msg.split()[0] if msg.split() else m.group("protocol") if m.groupdict().get("protocol") else ""
     src, src_port = split_addr(m.group("src_raw"))
     dst, dst_port = split_addr(m.group("dst_raw"))
+    #src 'fe80:0000:0000:0000:0cab:c574:52a0:37dd:136' : cuenta los grupos, sobra el último número
+    if src.count(':') > 7:
+        src_parts = src.split(':')
+        src = ':'.join(src_parts[:-1])
+        #src_port = src_parts[-1]
+    if dst.count(':') > 7:
+        dst_parts = dst.split(':')
+        dst = ':'.join(dst_parts[:-1])
+        #dst_port = dst_parts[-1]
+
+
     alert = {
         "time": timestamp,
         "alert_type": protocol,
@@ -89,10 +100,10 @@ def handle_client(conn, addr):
         with conn, conn.makefile('r') as f:
             for line in f:
                 if line.strip():
-                    if addr[0] == '192.168.122.182':  # IP del IPS interno
-                        process_alert_line(line, COLLECTION_INTERNO)
+                    if addr[0] == '192.168.122.182':  # IP del IDS interno
+                        process_alert_line(line, COLLECTION_CPD)
                     else:
-                        process_alert_line(line, COLLECTION_EXTERNO)
+                        process_alert_line(line, COLLECTION_RECTORADO)
     except Exception as e:
         print(f"[ERROR] Conexión {addr} fallida: {e}")
     finally:

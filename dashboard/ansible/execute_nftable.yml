@@ -1,5 +1,5 @@
-- name: Ejecutar reglas NFT en el CPD-Externo
-  hosts: externo, interno
+- name: Ejecutar reglas NFT 
+  hosts: grupo_cpd, grupo_rectorado
   gather_facts: no
   vars:
     nft_rules: []
