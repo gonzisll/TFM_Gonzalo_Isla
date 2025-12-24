@@ -10,8 +10,10 @@ PORT = 5000
 
 MONGO_URI = "mongodb://localhost:27017"
 DB_NAME = "ipv6_alerts"
+
 COLLECTION_RECTORADO = "alertas_suricata_rectorado"
-COLLECTION_CPD = "alertas_suricata_cpd"
+COLLECTION_CPD_INTERNO = "alertas_suricata_cpd_interno"
+COLLECTION_CPD_EXTERNO = "alertas_suricata_cpd_externo"
 
 # Regex y helpers adaptados del convert_fast_to_json.py
 pattern = re.compile(
@@ -101,7 +103,9 @@ def handle_client(conn, addr):
             for line in f:
                 if line.strip():
                     if addr[0] == '192.168.122.182':  # IP del IDS interno
-                        process_alert_line(line, COLLECTION_CPD)
+                        process_alert_line(line, COLLECTION_CPD_INTERNO)
+                    elif addr[0] == '':
+                        process_alert_line(line, COLLECTION_CPD_EXTERNO)
                     else:
                         process_alert_line(line, COLLECTION_RECTORADO)
     except Exception as e:

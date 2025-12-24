@@ -11,7 +11,7 @@
 
 <body>
     <header style="display: flex; align-items: center; justify-content: center; gap: 10px;">
-        <img src="{% static 'images/UCM.png' %}" alt="Logo UCM" style="height:100px;">
+        <img src="{% static 'images/UCM.png' %}" alt="Logo UCM" style="height:130px;">
         <h1>RED UCM</h1>
     </header>
 
@@ -40,84 +40,6 @@
 
     <!-- Botón flotante -->
     <button id="open-panel" class="open-panel-btn">Direccionamiento</button>
-<script>
-document.getElementById("open-panel").addEventListener("click", () => {
-    const panel = document.getElementById("direccionamiento-panel");
-    const tablaDiv = document.getElementById("tabla-direccionamiento");
 
-    // Si el panel ya está visible, lo cerramos (toggle)
-    const visible = getComputedStyle(panel).display !== "none";
-    if (visible) {
-        panel.style.display = "none";
-        return;
-    }
-
-    // Si no está visible, hacemos fetch y lo mostramos
-    fetch("/tabla_direcciones/")
-        .then(response => response.json())
-        .then(data => {
-            let html = `
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Host</th>
-                            <th>Red</th>
-                            <th>Interfaz</th>
-                            <th>Dirección IP</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-            `;
-
-            for (const host in data) {
-                const puertos = data[host].puertos;
-
-                // Tomamos la primera dirección para inferir la red (por ejemplo, 2001:db8:abcd::/64)
-                let primeraIP = Object.values(puertos)[0] || "";
-                let red = "";
-                if (primeraIP.includes("/")) {
-                    const [base, prefijo] = primeraIP.split("/");
-                    if (base.includes(":")) {
-                        red = base.split("::")[0] + "::/" + prefijo;
-                    } else {
-                        // IPv4
-                        const partes = base.split(".");
-                        if (partes.length === 4) {
-                            red = `${partes[0]}.${partes[1]}.${partes[2]}.0/${prefijo}`;
-                        }
-                    }
-                }
-
-                html += `
-                    <tr class="host-row" data-host="${host}">
-                        <td>${host}</td>
-                        <td>${red || "-"}</td>
-                        <td>Interfaces</td>
-                        <td>Direcciones</td>
-                    </tr>
-                `;
-
-                for (const interfaz in puertos) {
-                    html += `
-                        <tr class="interface-row host-${host}" style="display: table-row;">
-                            <td></td>
-                            <td></td>
-                            <td>${interfaz}</td>
-                            <td>${puertos[interfaz]}</td>
-                        </tr>
-                    `;
-                }
-            }
-
-            html += "</tbody></table>";
-            tablaDiv.innerHTML = html;
-            panel.style.display = "block";
-        })
-        .catch(err => {
-            console.error("Error en fetch:", err);
-            alert("Error al obtener los datos de direccionamiento.");
-        });
-});
-</script>
 </body>
 </html>

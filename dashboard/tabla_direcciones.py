@@ -53,31 +53,134 @@ def obtener_qemus():
     qemus = []
 
     for linea in resultado.stdout.splitlines():
+        # Ignorar entradas incompletas
+        if "<incomplete>" in linea:
+            continue
+            
         match = re.match(r".*\((\d+\.\d+\.\d+\.\d+)\).*on\s+(\S+)", linea)
         if match:
             ip, interfaz = match.groups()
             # Ignorar wlp1s0 (WiFi host)
-            if interfaz != "wlp1s0":
+            if interfaz != "wlp1s0" :
                 qemus.append((ip, interfaz))
 
     return qemus
 
 
 def obtener_hostname_qemu(ip):
-    """Resuelve el hostname (si está disponible) a partir de la IP."""
+    """Obtiene el hostname de la VM mediante SSH."""
+    # Intentar con credenciales de OSBoxes
     try:
-        resultado = subprocess.run(["nmap", "-sP", ip], capture_output=True, text=True, timeout=3)
-        match = re.search(r"Nmap scan report for (.+)", resultado.stdout)
-        if match:
-            return match.group(1)
+        resultado = subprocess.run(
+            ["sshpass", "-p", "osboxes.org", "ssh", "-o", "StrictHostKeyChecking=no", 
+             "-o", "ConnectTimeout=3", "osboxes@" + ip, "hostname"],
+            capture_output=True, text=True, timeout=5
+        )
+        if resultado.returncode == 0:
+            return resultado.stdout.strip()
     except Exception:
         pass
+    
+    # Intentar con credenciales de Kali
+    try:
+        resultado = subprocess.run(
+            ["sshpass", "-p", "toor", "ssh", "-o", "StrictHostKeyChecking=no", 
+             "-o", "ConnectTimeout=3", "kali@" + ip, "hostname"],
+            capture_output=True, text=True, timeout=5
+        )
+        if resultado.returncode == 0:
+            return resultado.stdout.strip()
+    except Exception:
+        pass
+    
     return f"qemu-{ip.replace('.', '-')}"  # fallback genérico
 
 
-def obtener_interfaces_qemu(ip, interfaz):
-    """Construye una estructura similar a la de Docker."""
-    return {interfaz: ip}
+def obtener_interfaces_qemu(ip, interfaz_host):
+    """Obtiene las interfaces de la VM mediante SSH."""
+    # Intentar primero con OSBoxes
+    try:
+        resultado = subprocess.run(
+            ["sshpass", "-p", "osboxes.org", "ssh", "-o", "StrictHostKeyChecking=no",
+             "-o", "ConnectTimeout=3", "osboxes@" + ip, "ip a"],
+            capture_output=True, text=True, timeout=5
+        )
+        
+        if resultado.returncode == 0:
+            interfaces = {}
+            interfaz_actual = None
+            
+            for linea in resultado.stdout.splitlines():
+                # Detecta nombre de interfaz
+                match_iface = re.match(r"^\d+: ([^:]+):", linea)
+                if match_iface:
+                    interfaz_actual = match_iface.group(1)
+                    continue
+
+                if not interfaz_actual or interfaz_actual == "lo":
+                    continue
+
+                # IPv4 válida
+                match_ipv4 = re.search(r"inet (\d+\.\d+\.\d+\.\d+)/\d+", linea)
+                if match_ipv4:
+                    ipv4 = match_ipv4.group(1)
+                    if not ipv4.startswith("127."):
+                        interfaces[interfaz_actual] = ipv4
+
+                # IPv6 válida
+                match_ipv6 = re.search(r"inet6 ([0-9a-fA-F:]+(/[0-9]+)?)", linea)
+                if match_ipv6:
+                    ipv6 = match_ipv6.group(1)
+                    if not ipv6.startswith("fe80") and ipv6 != "::1/128":
+                        interfaces[interfaz_actual] = ipv6
+            
+            if interfaces:
+                return interfaces
+    except Exception:
+        pass
+    
+    # Intentar con Kali
+    try:
+        resultado = subprocess.run(
+            ["sshpass", "-p", "toor", "ssh", "-o", "StrictHostKeyChecking=no",
+             "-o", "ConnectTimeout=3", "kali@" + ip, "ip a"],
+            capture_output=True, text=True, timeout=5
+        )
+        
+        if resultado.returncode == 0:
+            interfaces = {}
+            interfaz_actual = None
+            
+            for linea in resultado.stdout.splitlines():
+                # Detecta nombre de interfaz
+                match_iface = re.match(r"^\d+: ([^:]+):", linea)
+                if match_iface:
+                    interfaz_actual = match_iface.group(1)
+                    continue
+
+                if not interfaz_actual or interfaz_actual == "lo":
+                    continue
+
+                # IPv4 válida
+                match_ipv4 = re.search(r"inet (\d+\.\d+\.\d+\.\d+)/\d+", linea)
+                if match_ipv4:
+                    ipv4 = match_ipv4.group(1)
+                    if not ipv4.startswith("127."):
+                        interfaces[interfaz_actual] = ipv4
+
+                # IPv6 válida
+                match_ipv6 = re.search(r"inet6 ([0-9a-fA-F:]+(/[0-9]+)?)", linea)
+                if match_ipv6:
+                    ipv6 = match_ipv6.group(1)
+                    if not ipv6.startswith("fe80") and ipv6 != "::1/128":
+                        interfaces[interfaz_actual] = ipv6
+            
+            if interfaces:
+                return interfaces
+    except Exception as e:
+        print(f"  Error SSH a {ip}: {e}")
+    
+    return {interfaz_host: ip}  # fallback
 
 
 
@@ -110,6 +213,3 @@ if __name__ == "__main__":
     ruta_json = "/home/gonzalo/tfm/gns3_dashboard/dashboard/static/json/direcciones.json"
     with open(ruta_json, "w") as f:
         json.dump(red, f, indent=4)
-
-    print("\nArchivo 'static/json/direcciones.json' actualizado correctamente:")
-    print(json.dumps(red, indent=4))

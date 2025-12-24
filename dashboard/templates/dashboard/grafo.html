@@ -33,7 +33,7 @@ var cy = cytoscape({
                 'font-size': '20px',
                 'text-valign': 'bottom',
                 'text-halign': 'center',
-                'color': '#A38560',               // color del texto (ej. blanco)
+                'color': 'white',               // color del texto (ej. blanco)
                 'text-outline-color': '#000000', // contorno para mejor legibilidad
                 'text-outline-width': 3
             }
@@ -41,10 +41,10 @@ var cy = cytoscape({
         {
             selector: 'edge',
             style: {
-                'width': 6,
-                'line-color': '#888888',
+                'width': 5,
+                'line-color': '#000000',
                 'target-arrow-shape': 'none',
-                'target-arrow-color': '#888888',
+                'target-arrow-color': '#000000',
                 'curve-style': 'bezier'
             }
         }
@@ -121,7 +121,7 @@ cy.on('tap', 'node', function(evt){
     if (rawLabel.includes('kali')) {
         const puerto = rawLabel.includes('interno') ? 6082 : 6083;
         abrirVNCNewWindow(puerto);
-    } else if (rawLabel.includes('ip-externo2')) {
+    } else if (rawLabel.includes('-externo2')) {
         abrirVNCNewWindow(6079);
     } else if (rawLabel.includes('ids')) {
         const puerto = rawLabel.includes('interno') ? 6081 : 6080;

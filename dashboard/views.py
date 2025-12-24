@@ -30,7 +30,8 @@ TEMP_DATA = {}
 MONGO_URI = "mongodb://localhost:27017"
 DB_NAME = "ipv6_alerts"
 COLLECTION_RECTORADO = "alertas_suricata_rectorado"
-COLLECTION_CPD = "alertas_suricata_cpd"
+COLLECTION_CPD_INTERNO = "alertas_suricata_cpd_interno"
+COLLECTION_CPD_EXTERNO = "alertas_suricata_cpd_externo"
 
 mongo_client = pymongo.MongoClient(MONGO_URI)
 db = mongo_client[DB_NAME]
@@ -140,7 +141,8 @@ def ids(request):
     client = MongoClient("mongodb://localhost:27017", replicaSet="rs0")
     db = client["ipv6_alerts"]
     collection_rectorado = db["alertas_suricata_rectorado"]
-    collection_cpd = db["alertas_suricata_cpd"]
+    collection_cpd_interno = db["alertas_suricata_cpd_interno"]
+    collection_cpd_externo = db["alertas_suricata_cpd_externo"]
 
     pipeline = [
         {
@@ -187,9 +189,10 @@ def ids(request):
         return datetime.min
 
     alertas_rectorado = aggregate_and_flatten(collection_rectorado, "Rectorado")
-    alertas_cpd = aggregate_and_flatten(collection_cpd, "CPD")
+    alertas_cpd_interno = aggregate_and_flatten(collection_cpd_interno, "CPD Interno")
+    alertas_cpd_externo = aggregate_and_flatten(collection_cpd_externo, "CPD Externo")
 
-    alertas = alertas_rectorado + alertas_cpd
+    alertas = alertas_rectorado + alertas_cpd_interno + alertas_cpd_externo
     alertas.sort(key=lambda a: normalize_time(a.get("time")), reverse=True)
 
 
@@ -287,7 +290,7 @@ def ejecutar_nftables(request):
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
     if router == "Rectorado":
         router_utilizado = "grupo_rectorado"
-    else:
+    elif router == "CPD Externo" or router == "CPD Interno"  :
         router_utilizado = "grupo_cpd"
 
     try:
@@ -352,6 +355,7 @@ def delete_rule(request, host, table_type, name, chain_name, handle):
 @require_POST
 def clear_alerts(request):
     db[COLLECTION_RECTORADO].delete_many({})
-    db[COLLECTION_CPD].delete_many({})
+    db[COLLECTION_CPD_INTERNO].delete_many({})
+    db[COLLECTION_CPD_EXTERNO].delete_many({})
     return redirect("ids") 
 

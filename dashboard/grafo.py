@@ -59,9 +59,9 @@ def generar_grafo_json():
         "SRV-5": (1200,0),
         "Kali-Externo": (1200, 200),
         "Kali-Interno": (0, 300),
-        "IDS-Externo": (0, 0),
-        "IDS-Externo2": (250, 0),
-        "IDS-Interno": (500, 600),
+        "IDS-CPD-Externo": (0, 0),
+        "IDS-Rect-Externo": (250, 0),
+        "IDS-CPD-Interno": (500, 600),
         "Router-Compania": (800, 200),
         "Router-Compania2": (800, 0),
 

@@ -57,7 +57,11 @@
           <input type="hidden" name="destination" value="{{ alerta.destination|escape }}">
           <input type="hidden" name="dest_port" value="{{ alerta.dest_port|escape }}">
           <input type="hidden" name="extra_info" value="{{ alerta.extra_info|escape }}">
-          <button class="nft-btn" type="submit">➕</button>
+          <button class="nft-btn" type="submit">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3"/>
+            </svg>
+          </button>
         </form>
       </td>
     </tr>
