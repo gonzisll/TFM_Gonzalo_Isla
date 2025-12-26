@@ -15,7 +15,10 @@
 
     <!-- Paso 1: Principal -->
     <div class="section active" id="sec1">
-      <h3>1 - Principal</h3>
+      <div class="nav-btns">
+        <h3>1 - Principal</h3>
+        <button type="button" class="btn next">&#8594;</button>  
+      </div>
       <div class="form-grid">
         <label data-info='Elige si la regla se aplica en el Rectorado o en el CPD '>IDS</label>
         <select name="router">
@@ -66,16 +69,17 @@
           <label data-info='Comentario que se añade a la regla para identificarla'>Comentario / descripción</label>
           <input type="text" name="descripcion" placeholder="Comentario" value="{{ data.extra_info|default:'' }}">
       </div>
-
-      <div class="nav-btns">
-        <button type="button" class="btn next">&#8594;</button>  
-      </div>
     </div>
 
     <!-- Paso 2: Match -->
     <div class="section" id="sec2">
-      <h3>2 - Match</h3>
-
+      <div class="nav-btns">
+        <h3>2 - Match</h3>
+        <div>
+          <button type="button" class="btn prev">&#8592;</button>
+          <button type="button" class="btn next">&#8594;</button>
+        </div>
+      </div>
       <div class="form-grid">
         <label data-info='Capa 4 a filtrar. all no añade filtro de L4'>Protocolo (meta l4proto)</label>
         <select name="proto">
@@ -128,17 +132,17 @@
           <option value="dst">! dst</option>
         </select>
       </div>
-
-      <div class="nav-btns">
-        <button type="button" class="btn prev">&#8592;</button>
-        <button type="button" class="btn next">&#8594;</button>  
-
-      </div>
     </div>
 
     <!-- Paso 3: Acción -->
     <div class="section" id="sec3">
-      <h3>3 - Acción</h3>
+      <div class="nav-btns">
+        <h3>3 - Acción</h3>
+        <div>
+          <button type="button" class="btn prev">&#8592;</button>
+          <button type="button" class="btn next">&#8594;</button>
+        </div>
+      </div>
       <div class="form-grid">
         <label data-info='Cadena a la que saltar cuando la acción es jump'>Cadena destino (para jump)</label>
         <input type="text" name="jump_chain" placeholder="my_chain">
@@ -173,16 +177,17 @@
         <label data-info='Ejemplo: meta mark set 0x1 para marcar paquetes'>Meta/Mark (set)</label>
         <input type="text" name="meta_mark" placeholder="meta mark set 0x1" value="{{ data.meta_mark|default:'' }}">
       </div>
-
-      <div class="nav-btns">
-        <button type="button" class="btn prev">&#8592;</button>
-        <button type="button" class="btn next">&#8594;</button>
-      </div>
     </div>
 
-    <!-- Paso 4: Límites / QoS -->
+    <!-- Paso 4: QoS y Avanzado -->
     <div class="section" id="sec4">
-      <h3>4 - Límites y QoS</h3>
+      <div class="nav-btns">
+        <h3>4 - QoS y Avanzado</h3>
+        <div>
+          <button type="button" class="btn prev">&#8592;</button>
+          <button type="button" class="btn next">&#8594;</button>
+        </div>
+      </div>
       <div class="form-grid">
         <label data-info='Límite de coincidencias, por ejemplo 10/second'>Limit rate</label>
         <input type="text" name="limit_rate" placeholder="10/second">
@@ -195,40 +200,27 @@
 
         <label data-info='Asignar DSCP para clasificación y QoS'>Clasificación (dscp set)</label>
         <input type="text" name="dscp_set" placeholder="ip dscp set 46">
-      </div>
 
-      <div class="nav-btns">
-        <button type="button" class="btn prev">&#8592;</button>
-        <button type="button" class="btn next">&#8594;</button>
-      </div>
-    </div>
-
-    <!-- Paso 5: Avanzado -->
-    <div class="section" id="sec5">
-      <h3>5 - Avanzado</h3>
-      <div class="form-grid">
         <label data-info='Expresión nft avanzada en texto libre'>Raw expresión extra</label>
         <input type="text" name="raw_extra" placeholder="tcp option maxseg size 1460">
 
-        <label data-info='Añade un comentario al final de la regla'>Comentario final (add comment)</label>
-        <input type="text" name="final_comment" placeholder="comment 'Regla web'">
-      </div>
-
-      <div class="nav-btns">
-        <button type="button" class="btn prev">&#8592;</button> 
-        <button type="button"class="btn next">&#8594;</button>
       </div>
     </div>
 
-    <!-- Paso 6: Revisión / Editar reglas -->
-    <div class="section" id="sec6">
-      <h3>6 - Revisar / Editar reglas</h3>
+    <!-- Paso 5: Revisión / Editar reglas -->
+    <div class="section" id="sec5">
+      <div class="nav-btns">
+        <h3>5 - Revisar / Editar reglas</h3>
+        <div>
+          <button type="button" class="btn prev">&#8592;</button>
+          <span style="width: 50px;"></span>
+        </div>
+      </div>
       <div class="form-grid">
         <label for="finalRules">Reglas generadas (editable)</label>
         <textarea id="finalRules" rows="8" style="width:100%;"></textarea>
       </div>
       <div class="nav-btns">
-        <button type="button" class="btn prev">&#8592;</button>
         <button type="button" class="btn" id="addRuleBtn">Añadir regla</button>
       </div>
     </div>

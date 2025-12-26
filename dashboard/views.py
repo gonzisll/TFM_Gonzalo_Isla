@@ -206,16 +206,29 @@ def nftable(request, temp_id=None):
 
 def tabla_direcciones(request):
     try:
-        result = subprocess.run(
+        # Ejecutar el script para regenerar el JSON
+        subprocess.run(
             ["python3", "dashboard/tabla_direcciones.py"],
-            capture_output=True, text=True
+            capture_output=True, text=True,
+            timeout=30
         )
+        
+        # Leer el archivo JSON generado
+        json_path = os.path.join(settings.BASE_DIR, "dashboard/static/json/direcciones.json")
+        with open(json_path, 'r') as f:
+            data = json.load(f)
+        
+        return JsonResponse(data, safe=False)
 
-        salida = result.stdout[ result.stdout.find('{') : ]
-        return JsonResponse(json.loads(salida), safe=False)
-
+    except FileNotFoundError:
+        logger.error("Archivo direcciones.json no encontrado")
+        return JsonResponse({"error": "Archivo de direcciones no encontrado"}, status=500)
+    except subprocess.TimeoutExpired:
+        logger.error("Timeout al ejecutar tabla_direcciones.py")
+        return JsonResponse({"error": "Timeout al obtener direcciones"}, status=500)
     except Exception as e:
-        return JsonResponse({"error": str(e)})
+        logger.error(f"Error en tabla_direcciones: {str(e)}")
+        return JsonResponse({"error": str(e)}, status=500)
 
 
 

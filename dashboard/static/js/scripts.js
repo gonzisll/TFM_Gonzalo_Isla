@@ -1,14 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const panel = document.getElementById("direccionamiento-panel");
-    const openBtn = document.getElementById("open-panel");
 
-    openBtn.addEventListener("click", () => {
-        panel.classList.toggle("open");
-    });
-});
-
-
-document.addEventListener("DOMContentLoaded", () => {
+  // --- WebSocket ---
   const socket = new WebSocket("ws://" + window.location.host + "/ws/alertas/");
   socket.onopen = () => console.log("🔌 Conectado al WebSocket");
   socket.onerror = (err) => console.error("❌ Error WS:", err);
@@ -17,7 +9,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const data = JSON.parse(event.data);
     const tbody = document.querySelector("table tbody");
 
-    // build row elements safely instead of using innerHTML with unescaped JSON
     const row = document.createElement("tr");
     const cells = [
       data.router, data.count, data.time, data.alert_type, data.category, data.severity,
@@ -42,8 +33,50 @@ document.addEventListener("DOMContentLoaded", () => {
 
     tbody.appendChild(row);
   };
-});
 
+  // --- Ordenamiento ---
+  const table = document.querySelector(".tabla-IDS");
+  if (table) {
+      const headers = table.querySelectorAll("th[data-column]");
+      let sortStates = {};
+      
+      headers.forEach(header => {
+          const column = header.getAttribute("data-column");
+          sortStates[column] = "asc";
+          header.style.cursor = "pointer";
+          
+          header.addEventListener("click", () => {
+              const tbody = table.querySelector("tbody");
+              const rows = Array.from(tbody.querySelectorAll("tr"));
+              const isAsc = sortStates[column] === "asc";
+              sortStates[column] = isAsc ? "desc" : "asc";
+
+              rows.sort((a, b) => {
+                  let aCell = a.cells[column]?.textContent.trim() || "";
+                  let bCell = b.cells[column]?.textContent.trim() || "";
+                  let aNum = parseFloat(aCell.replace(/[^0-9.-]+/g,""));
+                  let bNum = parseFloat(bCell.replace(/[^0-9.-]+/g,""));
+                  let comparison;
+                  if (!isNaN(aNum) && !isNaN(bNum)) {
+                      comparison = aNum - bNum;
+                  } else {
+                      comparison = aCell.localeCompare(bCell, undefined, { numeric: true, sensitivity: 'base' });
+                  }
+                  return isAsc ? comparison : -comparison;
+              });
+
+              rows.forEach(row => tbody.appendChild(row));
+
+              headers.forEach(h => {
+                  const arrow = h.querySelector(".arrow");
+                  if (arrow) arrow.style.opacity = "0.3";
+              });
+              const currentArrow = header.querySelector(".arrow");
+              if (currentArrow) currentArrow.style.opacity = "1";
+          });
+      });
+  }
+});
 
 
 document.getElementById("open-panel").addEventListener("click", () => {

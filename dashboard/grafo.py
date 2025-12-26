@@ -47,11 +47,13 @@ def generar_grafo_json():
         "Fac-Informatica": (250, 300),
         "Fac-Farmacia": (250, 450),
         "Fac-Derecho-Somosaguas": (800, 450),
-        "Fac-Fisica": (1200, 400),
+        "Fac-Fisica": (800, 300),
 #        "NAT1": (600, 600),
 #        "NAT2": (0, 400),
 #        "NAT3": (250, 0),
 #        "NAT4": (0, 100),
+#        "Internet": (800, 600),
+#        "Internet2": (800, 100),
         "SRV-1": (0, 600),
         "SRV-2": (0, 200),
         "SRV-3": (1200, 300),
@@ -62,8 +64,8 @@ def generar_grafo_json():
         "IDS-CPD-Externo": (0, 0),
         "IDS-Rect-Externo": (250, 0),
         "IDS-CPD-Interno": (500, 600),
-        "Router-Compania": (800, 200),
-        "Router-Compania2": (800, 0),
+        "ISP1": (800, 200),
+        "ISP2": (800, 0),
 
 
     }

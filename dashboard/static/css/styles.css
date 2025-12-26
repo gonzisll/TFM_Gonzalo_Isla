@@ -69,19 +69,22 @@ label {
 }
 
 input,
-select {
+select,
+textarea {
   padding: 10px;
   border: 1px solid lightblue;
   background: lightblue;
   color: black;
   border-radius: 6px;
   width: 100%;
+  box-sizing: border-box;
   font-size: 22px;
   transition: border-color 0.2s, background 0.2s;
 }
 
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   border-color: #134074;
   background: lightblue;
   outline: none;
@@ -121,6 +124,26 @@ select:focus {
 
 .ejecutar {
   margin-top: 10px;
+}
+
+/* ======= BOTONES DE NAVEGACIÓN ======= */
+.nav-btns {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #134074;
+  align-items: center;
+}
+
+.nav-btns h3 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 /* ======= BOTÓN PANEL DERECHO ======= */
@@ -405,6 +428,10 @@ tr:hover {
 th .arrow {
     font-size: 20px;
     opacity: 1;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1;
 }
 
 th.asc .arrow::after {
