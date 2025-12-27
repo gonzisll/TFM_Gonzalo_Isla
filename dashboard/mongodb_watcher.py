@@ -19,7 +19,6 @@ def _watch_collection(collection, channel_layer, origin_name):
                         "alert_type": doc.get("alert_type", ""),
                         "category": doc.get("category", ""),
                         "severity": doc.get("severity", 0),
-                        "protocol": doc.get("protocol", ""),
                         "source": doc.get("source", ""),
                         "src_port": doc.get("src_port", ""),
                         "destination": doc.get("destination", ""),

@@ -47,9 +47,11 @@ def parse_alert_line(line):
         timestamp = datetime.strptime(m.group("timestamp"), "%d/%m/%Y-%H:%M:%S.%f").isoformat()
     except Exception:
         timestamp = m.group("timestamp")
-    # tomar protocolo como primer token del msg (p. ej. "SURICATA" en "SURICATA FRAG ...")
     msg = m.group("msg") or ""
-    protocol = msg.split()[0] if msg.split() else m.group("protocol") if m.groupdict().get("protocol") else ""
+    # Preferir ipclass (p. ej. {IPv6-Frag}) frente al primer token del msg (p. ej. "SURICATA")
+    tipo_alerta = (m.group("ipclass") or "").strip()
+    if not tipo_alerta:
+        tipo_alerta = msg.split()[0] if msg else ""
     src, src_port = split_addr(m.group("src_raw"))
     dst, dst_port = split_addr(m.group("dst_raw"))
     #src 'fe80:0000:0000:0000:0cab:c574:52a0:37dd:136' : cuenta los grupos, sobra el último número
@@ -65,10 +67,9 @@ def parse_alert_line(line):
 
     alert = {
         "time": timestamp,
-        "alert_type": protocol,
+        "alert_type": tipo_alerta,
         "category": m.group("classification") if m.group("classification") != "(null)" else "",
         "severity": int(m.group("priority")),
-        "protocol": protocol,
         "source": src,
         "src_port": src_port,
         "destination": dst,

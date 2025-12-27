@@ -9,7 +9,7 @@
       <div id="popupMessage" class="popup-message"></div>
     </div>
   </div>
-  <h2 class="titulo">NFTABLE RULE</h2>
+  <h2 class="titulo_form">REGLA NFTABLE</h2>
 
   <form id="nftForm">
 
@@ -22,34 +22,26 @@
       <div class="form-grid">
         <label data-info='Elige si la regla se aplica en el Rectorado o en el CPD '>IDS</label>
         <select name="router">
-          <option {% if data.router == 'Rectorado' %}selected{% endif %}>Rectorado</option>
           <option {% if data.router == 'CPD' %}selected{% endif %}>CPD</option>
+          <option {% if data.router == 'Rectorado' %}selected{% endif %}>Rectorado</option>
         </select>
 
           <label data-info='Familia de protocolos de nftables: ip, ipv6, inet, arp, bridge o netdev'>Familia</label>
           <select name="familia">
+            <option {% if data.familia == 'netdev' %}selected{% endif %}>netdev</option>
+            <option {% if data.familia == 'inet' %}selected{% endif %}>inet</option>
             <option {% if data.familia == 'ip' %}selected{% endif %}>ip</option>
             <option {% if data.familia == 'ip6' %}selected{% endif %}>ip6</option>
-            <option {% if data.familia == 'inet' %}selected{% endif %}>inet</option>
             <option {% if data.familia == 'arp' %}selected{% endif %}>arp</option>
             <option {% if data.familia == 'bridge' %}selected{% endif %}>bridge</option>
-            <option {% if data.familia == 'netdev' %}selected{% endif %}>netdev</option>
           </select>
 
-          <label data-info='Cadena dentro de la tabla: input, output, forward, prerouting o postrouting'>Cadena</label>
-          <input type="text" name="cadena" list="cadenaList" value="{{ data.cadena|default:'input' }}">
-          <datalist id="cadenaList">
-            <option value="input">
-            <option value="output">
-            <option value="forward">
-            <option value="prerouting">
-            <option value="postrouting">
-          </datalist>
-          
-          <!-- NOmbre de la regla-->
-          <label data-info='Nombre de la regla'>Tabla</label>
-          <input type="text" name="rule_name" placeholder="Nombre de la regla" value="{{ data.rule_name|default:'' }}">
+          <!-- Nombre de la tabla-->
+          <label data-info='Nombre de la tabla'>Tabla</label>
+          <input type="text" name="table_name" placeholder="Nombre de la tabla" value="dup_table6">
 
+          <label data-info='Nombre de la cadena'>Cadena</label>
+          <input type="text" name="nombre_cadena" placeholder="Nombre de la cadena" value="block_ipv6">
 
           <label data-info='add crea, insert inserta en el índice, replace sustituye una regla existente'>Modo inserción</label>
           <select name="modo">
@@ -58,10 +50,10 @@
             <option value="replace">replace</option>
           </select>
 
-          <label data-info='Posición en la cadena. 0 es inicio. Vacío para añadir al final'>Índice (posición opcional)</label>
+          <label data-info='Posición en la cadena. 0 es inicio. Vacío para añadir al final'>Índice</label>
           <input type="number" min="0" name="index" placeholder="0">
 
-          <label data-info='Prioridad de evaluación de la cadena nueva. Menor número se evalúa antes'>Prioridad cadena (si es nueva)</label>
+          <label data-info='Prioridad de evaluación de la cadena nueva. Menor número se evalúa antes'>Prioridad cadena</label>
           <input type="number" name="priority" value="{{ data.priority|default:'-100' }}">
 
 
@@ -174,7 +166,7 @@
         <label data-info='Tipo de rechazo, por ejemplo icmpx type admin-prohibited'>Reject Type</label>
         <input type="text" name="reject_type" placeholder="icmpx type admin-prohibited" value="{{ data.reject_type|default:'' }}">
 
-        <label data-info='Ejemplo: meta mark set 0x1 para marcar paquetes'>Meta/Mark (set)</label>
+        <label data-info='Ejemplo: meta mark set 0x1 para marcar paquetes'>Meta/Mark</label>
         <input type="text" name="meta_mark" placeholder="meta mark set 0x1" value="{{ data.meta_mark|default:'' }}">
       </div>
     </div>
@@ -217,7 +209,7 @@
         </div>
       </div>
       <div class="form-grid">
-        <label for="finalRules">Reglas generadas (editable)</label>
+        <label for="finalRules">Regla generada</label>
         <textarea id="finalRules" rows="8" style="width:100%;"></textarea>
       </div>
       <div class="nav-btns">
@@ -229,200 +221,196 @@
 </div>
 
 
-
-
-
 <script>
-  // Navegación entre secciones
-  const sections = document.querySelectorAll('.section');
-  let current = 0;
+/* =========================
+   Navegación entre secciones
+   ========================= */
 
-  function showSection(index) {
-    sections.forEach((sec, i) => sec.classList.toggle('active', i === index));
-  }
+const sections = document.querySelectorAll('.section');
+let current = 0;
 
-  document.querySelectorAll('.next').forEach(btn => btn.addEventListener('click', () => {
+function showSection(index) {
+  sections.forEach((sec, i) => {
+    sec.classList.toggle('active', i === index);
+  });
+}
+
+document.querySelectorAll('.next').forEach(btn => {
+  btn.addEventListener('click', () => {
     if (current < sections.length - 1) current++;
     showSection(current);
-    if (current === sections.length - 1) generateRules(); // Generar al llegar al último paso
-  }));
+    if (current === sections.length - 1) generateRules();
+  });
+});
 
-  document.querySelectorAll('.prev').forEach(btn => btn.addEventListener('click', () => {
+document.querySelectorAll('.prev').forEach(btn => {
+  btn.addEventListener('click', () => {
     if (current > 0) current--;
     showSection(current);
-  }));
-
-  function isValid(v) {
-    if (v === null || v === undefined) return false;
-    const s = String(v).trim();
-    if (s === '') return false;
-    const bad = ['None', '{None}', 'null', 'none', '<None>'];
-    return !bad.includes(s);
-  }
-
-  function isIPv6(addr) {
-    return addr && addr.includes(':');
-  }
-
-  function generateRules() {
-    const form = document.getElementById('nftForm');
-
-    // Familia, cadena y tabla desde el formulario
-    let familia = isValid(form.familia.value) ? form.familia.value : 'inet';
-    const cadena = isValid(form.cadena.value) ? form.cadena.value : 'input';
-
-    // El campo en HTML se llama rule_name (etiquetado como "Tabla"), úsalo como nombre de la tabla
-    const tabla = isValid(form.rule_name.value) ? form.rule_name.value : 'main';
-
-    // Nombre simbólico de la regla (no requerido por nft en CLI, pero lo dejamos para consistencia)
-    const regla = 'rule';
-
-    const proto = isValid(form.proto.value) ? form.proto.value : 'all';
-    const src = isValid(form.src.value) ? form.src.value : '';
-    const dst = isValid(form.dst.value) ? form.dst.value : '';
-    const src_port = isValid(form.src_port.value) ? form.src_port.value : '';
-    const dst_port = isValid(form.dst_port.value) ? form.dst_port.value : '';
-
-    let comment = isValid(form.final_comment.value) ? form.final_comment.value
-                  : (isValid(form.descripcion.value) ? `comment "${form.descripcion.value}"` : '');
-    if (isValid(comment)) {
-      // Si final_comment ya contiene 'comment ...', no lo duplicamos
-      const trimmed = comment.trim();
-      if (!trimmed.startsWith('comment')) {
-        const safe = trimmed.replace(/"/g, '\\"');
-        comment = `comment "${safe}"`;
-      }
-    }
-
-    const hasIPv6 = isIPv6(src) || isIPv6(dst);
-
-    // Ajuste de familia si hay IPv6
-    if (familia === 'ip' && hasIPv6) {
-      familia = 'ip6';
-    }
-
-    let addrPrefix = '';
-    if (familia === 'ip') {
-      addrPrefix = 'ip';
-    } else if (familia === 'ip6') {
-      addrPrefix = 'ip6';
-    } else if (familia === 'inet') {
-      addrPrefix = hasIPv6 ? 'ip6' : 'ip';
-    } else {
-      addrPrefix = '';
-    }
-
-    // Incluir proto solo si procede
-    const shouldIncludeProto = (() => {
-      if (proto === 'all') return false;
-      if (proto === 'tcp' || proto === 'udp') {
-        return isValid(src_port) || isValid(dst_port);
-      }
-      return true; // icmp/icmpv6 u otros
-    })();
-
-    // Sintaxis correcta: nft add rule <family> <table> <chain> [expr...]
-    let new_rule = `nft add rule ${familia} ${tabla} ${cadena}`;
-
-    if (shouldIncludeProto && proto !== 'all') new_rule += ` ${proto}`;
-    if (src) new_rule += addrPrefix ? ` ${addrPrefix} saddr ${src}` : ` saddr ${src}`;
-    if (dst) new_rule += addrPrefix ? ` ${addrPrefix} daddr ${dst}` : ` daddr ${dst}`;
-
-    if (src_port) {
-      // soporta lista o rango; usamos set para múltiples
-      new_rule += src_port.includes(',') ? ` sport { ${src_port} }` : ` sport ${src_port}`;
-    }
-    if (dst_port) {
-      new_rule += dst_port.includes(',') ? ` dport { ${dst_port} }` : ` dport ${dst_port}`;
-    }
-
-    // Acción por defecto: trazado, contador y drop
-    new_rule += ` nftrace set 1 counter drop`;
-
-    if (isValid(comment)) {
-      new_rule += ` ${comment}`;
-    }
-
-    document.getElementById('finalRules').value = new_rule;
-  }
-
-  /***  BOTON ***/
-  
-  document.addEventListener('DOMContentLoaded', () => {
-    const addBtn = document.getElementById('addRuleBtn');
-    const overlay = document.getElementById('popupOverlay');
-    const popup = document.getElementById('popup');
-    const popupMsg = document.getElementById('popupMessage');
-    let popupTimeout = null;
-
-    function showPopup(message, type = 'success') {
-      popupMsg.textContent = message;
-      popup.className = 'popup ' + (type === 'success' ? 'success' : 'error');
-      overlay.classList.add('visible');
-      if (popupTimeout) clearTimeout(popupTimeout);
-      popupTimeout = setTimeout(() => {
-        overlay.classList.remove('visible');
-      },20000); // 20 segundos
-    }
-    // Cerrar al clicar fuera del cuadro
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) overlay.classList.remove('visible');
-    });
-
-    addBtn.addEventListener('click', async () => {
-        const rules = document.getElementById('finalRules').value;
-        try {
-          const response = await fetch("/ejecutar-nftables/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": getCookie("csrftoken"),
-            },
-            body: JSON.stringify({ rules: rules, router: document.getElementById('nftForm').router.value }),
-          });
-
-          // Intentar parsear JSON; si falla, caeremos al catch del .json()
-          let data = {};
-          try {
-            data = await response.json();
-          } catch (e) {
-            data = { stdout: '', stderr: 'Respuesta no JSON del servidor' };
-          }
-
-          const stdout = data.stdout || '';
-          const stderr = data.stderr || '';
-
-          // Considerar error si stdout contiene un marcador de error o si hay stderr
-          if (stdout.includes('[ERROR]') || (stderr && stderr.trim() !== '')) {
-            showPopup('Error al añadir reglas NFTables: ' + (stderr), 'error');
-            console.error('nft error response:', data);
-          } else {
-            showPopup('Reglas NFTables añadidas correctamente.\n' + (stdout || ''), 'success');
-            console.log('nft success response:', data);
-          }
-        } catch (err) {
-          console.error('fetch error:', err);
-          showPopup('Error en la conexión: ' + err, 'error');
-        }
-    });
   });
-  
-  // Función para obtener el CSRF token de Django
-  function getCookie(name) {
-      let cookieValue = null;
-      if (document.cookie && document.cookie !== "") {
-          const cookies = document.cookie.split(";");
-          for (let i = 0; i < cookies.length; i++) {
-              const cookie = cookies[i].trim();
-              if (cookie.substring(0, name.length + 1) === (name + "=")) {
-                  cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                  break;
-              }
-          }
-      }
-      return cookieValue;
+});
+
+/* =========================
+   Utilidades
+   ========================= */
+
+function isValid(v) {
+  if (v === null || v === undefined) return false;
+  const s = String(v).trim();
+  if (!s) return false;
+  return !['none','null','{None}','<None>'].includes(s);
+}
+
+function isIPv6(addr) {
+  return addr && addr.includes(':');
+}
+
+/* =========================
+   Generador de reglas NFT
+   ========================= */
+
+function generateRules() {
+  const f = document.getElementById('nftForm');
+
+  /* --- básicos --- */
+  let familia = isValid(f.familia.value) ? f.familia.value : 'inet';
+  const tabla  = isValid(f.table_name.value) ? f.table_name.value : 'main';
+  const cadena = isValid(f.nombre_cadena.value) ? f.nombre_cadena.value : 'input';
+
+  const proto = isValid(f.proto.value) ? f.proto.value : 'all';
+  const src = isValid(f.src.value) ? f.src.value : '';
+  const dst = isValid(f.dst.value) ? f.dst.value : '';
+  const src_port = isValid(f.src_port.value) ? f.src_port.value : '';
+  const dst_port = isValid(f.dst_port.value) ? f.dst_port.value : '';
+
+  /* --- comentario --- */
+  let comment = '';
+  if (isValid(f.descripcion.value)) {
+    comment = `comment "${f.descripcion.value.replace(/"/g, '\\"')}"`;
   }
 
-  showSection(current);
+  /* --- IPv4 / IPv6 --- */
+  const hasIPv6 = isIPv6(src) || isIPv6(dst);
+
+  /* =========================
+     Prefijo de dirección
+     REGLA CLAVE:
+     netdev / bridge → SIEMPRE ip o ip6
+     ========================= */
+
+  let addrPrefix = '';
+
+  if (familia === 'netdev' || familia === 'bridge') {
+    addrPrefix = hasIPv6 ? 'ip6' : 'ip';
+  } else if (familia === 'ip') {
+    addrPrefix = 'ip';
+  } else if (familia === 'ip6') {
+    addrPrefix = 'ip6';
+  } else if (familia === 'inet') {
+    addrPrefix = hasIPv6 ? 'ip6' : 'ip';
+  }
+
+  /* --- incluir proto solo si aplica --- */
+  const includeProto = (() => {
+    if (proto === 'all') return false;
+    if (proto === 'tcp' || proto === 'udp') {
+      return isValid(src_port) || isValid(dst_port);
+    }
+    return true;
+  })();
+
+  /* =========================
+     Construcción de la regla
+     ========================= */
+
+  let rule = `nft add rule ${familia} ${tabla} ${cadena}`;
+
+  if (includeProto) rule += ` ${proto}`;
+
+  if (src) rule += ` ${addrPrefix} saddr ${src}`;
+  if (dst) rule += ` ${addrPrefix} daddr ${dst}`;
+
+  if (src_port) {
+    rule += src_port.includes(',')
+      ? ` sport { ${src_port} }`
+      : ` sport ${src_port}`;
+  }
+
+  if (dst_port) {
+    rule += dst_port.includes(',')
+      ? ` dport { ${dst_port} }`
+      : ` dport ${dst_port}`;
+  }
+
+  /* --- acción por defecto --- */
+  rule += ` nftrace set 1 counter drop`;
+
+  if (comment) rule += ` ${comment}`;
+
+  /* --- salida --- */
+  document.getElementById('finalRules').value = rule;
+}
+
+/* =========================
+   Botón ejecutar
+   ========================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  const addBtn = document.getElementById('addRuleBtn');
+  const overlay = document.getElementById('popupOverlay');
+  const popup = document.getElementById('popup');
+  const popupMsg = document.getElementById('popupMessage');
+
+  function showPopup(msg, type) {
+    popupMsg.textContent = msg;
+    popup.className = `popup ${type}`;
+    overlay.classList.add('visible');
+    setTimeout(() => overlay.classList.remove('visible'), 15000);
+  }
+
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('visible');
+  });
+
+  addBtn.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/ejecutar-nftables/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+          rules: document.getElementById('finalRules').value,
+          router: document.getElementById('nftForm').router.value
+        })
+      });
+
+      const data = await res.json();
+      if (data.stderr) {
+        showPopup(data.stderr, 'error');
+      } else {
+        showPopup(data.stdout || 'Regla añadida correctamente', 'success');
+      }
+    } catch (e) {
+      showPopup('Error de conexión: ' + e, 'error');
+    }
+  });
+});
+
+/* =========================
+   CSRF Django
+   ========================= */
+
+function getCookie(name) {
+  return document.cookie
+    .split('; ')
+    .find(row => row.startsWith(name + '='))
+    ?.split('=')[1] || null;
+}
+
+showSection(current);
 </script>
+
 {% endblock %}

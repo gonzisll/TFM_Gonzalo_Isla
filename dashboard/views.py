@@ -151,7 +151,6 @@ def ids(request):
                     "alert_type": "$alert_type",
                     "category": "$category",
                     "severity": "$severity",
-                    "protocol": "$protocol",
                     "source": "$source",
                     "src_port": "$src_port",
                     "destination": "$destination",

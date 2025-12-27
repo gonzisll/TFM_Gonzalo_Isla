@@ -1,10 +1,10 @@
 {% extends "dashboard/base.html" %}
-{% block title %}NFTABLE RULES{% endblock %}
+{% block title %}Reglas nftables{% endblock %}
 
 {% block content %}
 
 
-<h2 class="body" style="text-align:center;">NFTABLE RULES</h2>
+<h2 class="body" style="text-align:center;">REGLAS NFTABLES</h2>
 
 <div class="card mb-3" style="background: transparent;">
     <div id="nft_output" style="padding:10px;">
@@ -17,8 +17,8 @@
                 <!-- TABLE HEADER -->
                 <div class="nft-header">
                     <div>
-                        <strong style="font-size: 1.2rem;">{{ table.table_type }}</strong>
-                        <strong style="font-size: 1.2rem;">{{ table.name }}</strong>
+                        <strong style="font-size: 24px;">{{ table.table_type }}</strong>
+                        <strong style="font-size: 24px;">{{ table.name }}</strong>
                     </div>
 
                     <div style="text-align:left;">
@@ -46,7 +46,7 @@
                     <!-- RULES -->
                     {% for rule in chain.rules %}
                     <div class="nft-rule">
-                        <div style="font-family:monospace; white-space:pre-wrap;">
+                        <div style="font-family:monospace;">
                             {{ rule.line }}
                         </div>
 

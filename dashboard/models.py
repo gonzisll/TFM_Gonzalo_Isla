@@ -7,7 +7,6 @@ class AlertaSuricata(models.Model):
     alert_type = models.CharField(max_length=200)
     category = models.CharField(max_length=200)
     severity = models.IntegerField()
-    protocol = models.CharField(max_length=10)
     source = models.CharField(max_length=50)
     src_port = models.CharField(max_length=10, blank=True)
     destination = models.CharField(max_length=50)

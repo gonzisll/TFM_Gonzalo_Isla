@@ -18,12 +18,11 @@
       <th data-column="3">Alert Type <span class="arrow">▾▴</span></th>
       <th data-column="4">Category <span class="arrow">▾▴</span></th>
       <th data-column="5">Severity <span class="arrow">▾▴</span></th>
-      <th data-column="6">Protocol <span class="arrow">▾▴</span></th>
-      <th data-column="7">Source <span class="arrow">▾▴</span></th>
-      <th data-column="8">Src Port <span class="arrow">▾▴</span></th>
-      <th data-column="9">Destination <span class="arrow">▾▴</span></th>
-      <th data-column="10">Dest Port <span class="arrow">▾▴</span></th>
-      <th data-column="11">Extra Info <span class="arrow">▾▴</span></th>
+      <th data-column="6">Source <span class="arrow">▾▴</span></th>
+      <th data-column="7">Src Port <span class="arrow">▾▴</span></th>
+      <th data-column="8">Destination <span class="arrow">▾▴</span></th>
+      <th data-column="9">Dest Port <span class="arrow">▾▴</span></th>
+      <th data-column="10">Extra Info <span class="arrow">▾▴</span></th>
       <th style="width:70px; text-align:center;">New Rule</th>
     </tr>
   </thead>
@@ -37,7 +36,6 @@
       <td>{{ alerta.alert_type }}</td>
       <td>{{ alerta.category }}</td>
       <td>{{ alerta.severity }}</td>
-      <td>{{ alerta.protocol }}</td>
       <td>{{ alerta.source }}</td>
       <td>{{ alerta.src_port }}</td>
       <td>{{ alerta.destination }}</td>
@@ -51,7 +49,6 @@
           <input type="hidden" name="time" value="{{ alerta.time|escape }}">
           <input type="hidden" name="alert_type" value="{{ alerta.alert_type|escape }}">
           <input type="hidden" name="category" value="{{ alerta.category|escape }}">
-          <input type="hidden" name="protocol" value="{{ alerta.protocol|escape }}">
           <input type="hidden" name="source" value="{{ alerta.source|escape }}">
           <input type="hidden" name="src_port" value="{{ alerta.src_port|escape }}">
           <input type="hidden" name="destination" value="{{ alerta.destination|escape }}">

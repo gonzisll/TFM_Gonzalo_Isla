@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const row = document.createElement("tr");
     const cells = [
       data.router, data.count, data.time, data.alert_type, data.category, data.severity,
-      data.protocol, data.source, data.src_port, data.destination,
+      data.source, data.src_port, data.destination,
       data.dest_port, data.extra_info
     ];
     for (const text of cells) {

@@ -12,7 +12,7 @@ def generar_grafo_json():
     ICONOS = {
         "router": "/static/images/router.png",
         "switch": "/static/images/network-hub.png",
-        "pc": "/static/images/computer.png",
+        "pc": "/static/images/pc.png",
         "server": "https://cdn-icons-png.flaticon.com/512/4248/4248443.png",
         "cloud": "https://cdn-icons-png.flaticon.com/512/4144/4144427.png",
         "nat": "/static/images/networks.png",
@@ -55,16 +55,16 @@ def generar_grafo_json():
 #        "Internet": (800, 600),
 #        "Internet2": (800, 100),
         "SRV-1": (0, 600),
-        "SRV-2": (0, 200),
+        "SRV-2": (0, 150),
         "SRV-3": (1200, 300),
         "SRV-4": (1200, 600),
         "SRV-5": (1200,0),
-        "Kali-Externo": (1200, 200),
+        "Kali-Externo": (1200, 150),
         "Kali-Interno": (0, 300),
         "IDS-CPD-Externo": (0, 0),
         "IDS-Rect-Externo": (250, 0),
         "IDS-CPD-Interno": (500, 600),
-        "ISP1": (800, 200),
+        "ISP1": (800, 150),
         "ISP2": (800, 0),
 
 

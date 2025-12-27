@@ -24,27 +24,35 @@ var cy = cytoscape({
         {
             selector: 'node',
             style: {
-                'width': 70,
-                'height': 70,
-                'background-opacity': 0,
-                'background-fit': 'cover',
+                'width': 80,
+                'height': 80,
+                'shape': 'rectangle',
+
                 'background-image': 'data(image)',
+                'background-fit': 'contain',
+                'background-position-x': '50%',
+                'background-position-y': '50%',
+                'background-repeat': 'no-repeat',
+                'background-clip': 'node',
+
+                'background-opacity': 0,
+
                 'label': 'data(label)',
-                'font-size': '20px',
+                'font-size': '24px',
                 'text-valign': 'bottom',
                 'text-halign': 'center',
-                'color': 'white',               // color del texto (ej. blanco)
-                'text-outline-color': '#000000', // contorno para mejor legibilidad
-                'text-outline-width': 3
+                'color': '#000000',
+                'text-outline-color': '#D1D1D1',
+                'text-outline-width': 4
             }
         },
         {
             selector: 'edge',
             style: {
-                'width': 5,
-                'line-color': '#000000',
+                'width':5,
+                'line-color': '#272727',
                 'target-arrow-shape': 'none',
-                'target-arrow-color': '#000000',
+                'target-arrow-color': '#272727',
                 'curve-style': 'bezier'
             }
         }
