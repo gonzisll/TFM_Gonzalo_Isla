@@ -16,7 +16,7 @@ def generar_grafo_json():
         "server": "https://cdn-icons-png.flaticon.com/512/4248/4248443.png",
         "cloud": "https://cdn-icons-png.flaticon.com/512/4144/4144427.png",
         "nat": "/static/images/networks.png",
-        "ids": "/static/images/device_16.png",
+        "ids": "/static/images/ids.png",
         "attacker": "/static/images/Kali-dragon-icon.svg.png",
         "default": "https://cdn-icons-png.flaticon.com/512/565/565547.png"
     }
@@ -46,7 +46,7 @@ def generar_grafo_json():
         "Rectorado": (500, 0),
         "Fac-Informatica": (250, 300),
         "Fac-Farmacia": (250, 450),
-        "Fac-Derecho-Somosaguas": (800, 450),
+        "Fac-Psicologia": (800, 450),
         "Fac-Fisica": (800, 300),
 #        "NAT1": (600, 600),
 #        "NAT2": (0, 400),

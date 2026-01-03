@@ -1,13 +1,11 @@
 - name: Ejecutar reglas NFT 
   hosts: grupo_cpd, grupo_rectorado
-  gather_facts: no
   vars:
-    nft_rules: []
+    nft_rule: ""
 
   tasks:
     - name: Aplicar cada regla NFT
-      command: "{{ item }}"
-      loop: "{{ nft_rules }}"
+      shell: "{{ nft_rule }}"
       register: nft_results
       ignore_errors: yes
 

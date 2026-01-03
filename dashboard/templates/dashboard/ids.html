@@ -12,18 +12,18 @@
 <table class="tabla-IDS">
   <thead>
     <tr>
-      <th data-column="0">Router <span class="arrow">▾▴</span></th>
-      <th data-column="1">Count <span class="arrow">▾▴</span></th>
+      <th data-column="0">IDS <span class="arrow">▾▴</span></th>
+      <th data-column="1">Nº alertas <span class="arrow">▾▴</span></th>
       <th data-column="2">Tiempo <span class="arrow">▾▴</span></th>
-      <th data-column="3">Alert Type <span class="arrow">▾▴</span></th>
-      <th data-column="4">Category <span class="arrow">▾▴</span></th>
-      <th data-column="5">Severity <span class="arrow">▾▴</span></th>
-      <th data-column="6">Source <span class="arrow">▾▴</span></th>
-      <th data-column="7">Src Port <span class="arrow">▾▴</span></th>
-      <th data-column="8">Destination <span class="arrow">▾▴</span></th>
-      <th data-column="9">Dest Port <span class="arrow">▾▴</span></th>
-      <th data-column="10">Extra Info <span class="arrow">▾▴</span></th>
-      <th style="width:70px; text-align:center;">New Rule</th>
+      <th data-column="3">Tipo de alerta <span class="arrow">▾▴</span></th>
+      <th data-column="4">Categoría <span class="arrow">▾▴</span></th>
+      <th data-column="5">Severidad <span class="arrow">▾▴</span></th>
+      <th data-column="6">Origen <span class="arrow">▾▴</span></th>
+      <th data-column="7">Puerto Origen <span class="arrow">▾▴</span></th>
+      <th data-column="8">Destino <span class="arrow">▾▴</span></th>
+      <th data-column="9">Puerto Destino <span class="arrow">▾▴</span></th>
+      <th data-column="10">Información Extra <span class="arrow">▾▴</span></th>
+      <th style="width:70px; text-align:center;">Nueva Regla</th>
     </tr>
   </thead>
 
@@ -32,7 +32,7 @@
     <tr>
       <td>{{ alerta.router }}</td>
       <td>{{ alerta.count }}</td>
-      <td>{{ alerta.time }}</td>
+      <td>{{ alerta.time}}</td>
       <td>{{ alerta.alert_type }}</td>
       <td>{{ alerta.category }}</td>
       <td>{{ alerta.severity }}</td>

@@ -44,7 +44,8 @@ def parse_alert_line(line):
     if not m:
         return None
     try:
-        timestamp = datetime.strptime(m.group("timestamp"), "%d/%m/%Y-%H:%M:%S.%f").isoformat()
+        dt = datetime.strptime(m.group("timestamp"), "%d/%m/%Y-%H:%M:%S.%f")
+        timestamp = dt  # Guardar el objeto datetime original
     except Exception:
         timestamp = m.group("timestamp")
     msg = m.group("msg") or ""
@@ -58,11 +59,11 @@ def parse_alert_line(line):
     if src.count(':') > 7:
         src_parts = src.split(':')
         src = ':'.join(src_parts[:-1])
-        #src_port = src_parts[-1]
+        src_port = src_parts[-1]
     if dst.count(':') > 7:
         dst_parts = dst.split(':')
         dst = ':'.join(dst_parts[:-1])
-        #dst_port = dst_parts[-1]
+        dst_port = dst_parts[-1]
 
 
     alert = {
@@ -105,7 +106,7 @@ def handle_client(conn, addr):
                 if line.strip():
                     if addr[0] == '192.168.122.182':  # IP del IDS interno
                         process_alert_line(line, COLLECTION_CPD_INTERNO)
-                    elif addr[0] == '':
+                    elif addr[0] == '192.168.122.44':  # IP del IDS externo
                         process_alert_line(line, COLLECTION_CPD_EXTERNO)
                     else:
                         process_alert_line(line, COLLECTION_RECTORADO)

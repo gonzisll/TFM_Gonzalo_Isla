@@ -45,16 +45,17 @@
 
                     <!-- RULES -->
                     {% for rule in chain.rules %}
-                    <div class="nft-rule">
+                    <div class="nft-rule" data-handle="{{ rule.handle }}">
                         <div style="font-family:monospace;">
                             {{ rule.line }}
                         </div>
 
                         <div class="rule-meta">
-                            <span class="muted">handle: {{ rule.handle }}</span>
-                            {% if table.name != 'dup_table6' %}
+                            {% if '_dynamic' in chain.name %}
                             <button class="btn-delete" onclick="deleteRule('{{ title }}{{ table.table_type }}','{{ table.name }}', '{{ chain.name }}', '{{ rule.handle }}')">Eliminar</button>
                             {% endif %}
+                            <span class="muted">handle: {{ rule.handle }}</span>
+
                         </div>
                     </div>
                     {% endfor %}

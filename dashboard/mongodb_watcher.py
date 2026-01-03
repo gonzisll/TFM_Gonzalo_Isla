@@ -12,10 +12,17 @@ def _watch_collection(collection, channel_layer, origin_name):
             for change in stream:
                 if change.get("operationType") == "insert":
                     doc = change.get("fullDocument", {})
+                    
+                    # Obtener timestamp y formatearlo
+                    time_val = doc.get("time", datetime.datetime.now(datetime.timezone.utc))
+                    if isinstance(time_val, datetime.datetime):
+                        formatted_time = time_val.strftime("%H:%M:%S : %d/%m/%Y")
+                    else:
+                        formatted_time = str(time_val)
 
                     data = {
                         "router": origin_name,
-                        "time": doc.get("time", datetime.datetime.now(datetime.timezone.utc)),
+                        "time": formatted_time,
                         "alert_type": doc.get("alert_type", ""),
                         "category": doc.get("category", ""),
                         "severity": doc.get("severity", 0),
@@ -41,7 +48,6 @@ def _watch_collection(collection, channel_layer, origin_name):
                         print(f"Error enviando alerta al channel layer ({origin_name}):", e)
                         # opcional: continue para seguir procesando futuros cambios
 
-                    print(f"Alerta enviada al channel layer ({origin_name})")
     except Exception as e:
         print(f"Error en watcher ({origin_name}):", e)
 
@@ -63,19 +69,19 @@ def watch_alerts():
     threads = []
     t_cpd_interno = threading.Thread(
         target=_watch_collection,
-        args=(collection_cpd_interno, channel_layer, "cpd-interno"),
+        args=(collection_cpd_interno, channel_layer, "CPD Interno"),
         name="watch_cpd_interno",
         daemon=True
     )
     t_cpd_externo = threading.Thread(
         target=_watch_collection,
-        args=(collection_cpd_externo, channel_layer, "cpd-externo"),
+        args=(collection_cpd_externo, channel_layer, "CPD Externo"),
         name="watch_cpd_externo",
         daemon=True
     )
     t_rectorado = threading.Thread(
         target=_watch_collection,
-        args=(collection_rectorado, channel_layer, "rectorado"),
+        args=(collection_rectorado, channel_layer, "Rectorado"),
         name="watch_rectorado",
         daemon=True
     )

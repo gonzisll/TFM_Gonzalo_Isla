@@ -212,7 +212,7 @@
         <label for="finalRules">Regla generada</label>
         <textarea id="finalRules" rows="8" style="width:100%;"></textarea>
       </div>
-      <div class="nav-btns">
+      <div class="nav-btns" style="justify-content:  flex-end">
         <button type="button" class="btn" id="addRuleBtn">Añadir regla</button>
       </div>
     </div>
@@ -272,34 +272,44 @@ function isIPv6(addr) {
 function generateRules() {
   const f = document.getElementById('nftForm');
 
-  /* --- básicos --- */
-  let familia = isValid(f.familia.value) ? f.familia.value : 'inet';
-  const tabla  = isValid(f.table_name.value) ? f.table_name.value : 'main';
-  const cadena = isValid(f.nombre_cadena.value) ? f.nombre_cadena.value : 'input';
+  /* =========================
+     Utilidades
+     ========================= */
+  const isValid = v => v !== null && v !== undefined && String(v).trim() !== '';
+  const isIPv6 = addr => addr && addr.includes(':');
 
-  const proto = isValid(f.proto.value) ? f.proto.value : 'all';
-  const src = isValid(f.src.value) ? f.src.value : '';
-  const dst = isValid(f.dst.value) ? f.dst.value : '';
+  /* =========================
+     Básicos
+     ========================= */
+  const familia = isValid(f.familia.value) ? f.familia.value : 'inet';
+  const tabla   = isValid(f.table_name.value) ? f.table_name.value : 'main';
+  const cadena  = isValid(f.nombre_cadena.value) ? f.nombre_cadena.value : 'input';
+  const modo    = isValid(f.modo.value) ? f.modo.value : 'add';
+  const index   = isValid(f.index.value) ? f.index.value : null;
+
+  const proto    = isValid(f.proto.value) ? f.proto.value : 'all';
+  const src      = isValid(f.src.value) ? f.src.value : '';
+  const dst      = isValid(f.dst.value) ? f.dst.value : '';
   const src_port = isValid(f.src_port.value) ? f.src_port.value : '';
   const dst_port = isValid(f.dst_port.value) ? f.dst_port.value : '';
 
-  /* --- comentario --- */
+  /* =========================
+     Comentario
+     ========================= */
   let comment = '';
   if (isValid(f.descripcion.value)) {
-    comment = `comment "${f.descripcion.value.replace(/"/g, '\\"')}"`;
+    const sanitizedDesc = f.descripcion.value
+      .replace(/"/g, '\\"')
+      .replace(/\s+/g, '_');
+    comment = `comment "${sanitizedDesc}"`;
   }
 
-  /* --- IPv4 / IPv6 --- */
+  /* =========================
+     IPv4 / IPv6
+     ========================= */
   const hasIPv6 = isIPv6(src) || isIPv6(dst);
 
-  /* =========================
-     Prefijo de dirección
-     REGLA CLAVE:
-     netdev / bridge → SIEMPRE ip o ip6
-     ========================= */
-
   let addrPrefix = '';
-
   if (familia === 'netdev' || familia === 'bridge') {
     addrPrefix = hasIPv6 ? 'ip6' : 'ip';
   } else if (familia === 'ip') {
@@ -310,46 +320,64 @@ function generateRules() {
     addrPrefix = hasIPv6 ? 'ip6' : 'ip';
   }
 
-  /* --- incluir proto solo si aplica --- */
-  const includeProto = (() => {
-    if (proto === 'all') return false;
-    if (proto === 'tcp' || proto === 'udp') {
-      return isValid(src_port) || isValid(dst_port);
-    }
-    return true;
-  })();
+  /* =========================
+     Construcción base
+     ========================= */
+  let rule = `nft ${modo} rule ${familia} ${tabla} ${cadena}`;
+
+  if (index !== null && modo === 'insert') {
+    rule += ` position ${index}`;
+  }
 
   /* =========================
-     Construcción de la regla
+     Match L3
      ========================= */
-
-  let rule = `nft add rule ${familia} ${tabla} ${cadena}`;
-
-  if (includeProto) rule += ` ${proto}`;
-
   if (src) rule += ` ${addrPrefix} saddr ${src}`;
   if (dst) rule += ` ${addrPrefix} daddr ${dst}`;
 
-  if (src_port) {
+  /* =========================
+     Match L4 (PROTO + PUERTOS)
+     ========================= */
+  const hasPorts = src_port || dst_port;
+  let l4proto = null;
+
+  if (proto === 'tcp' || proto === 'udp') {
+    l4proto = proto;
+  } else if (proto === 'icmp' && !hasIPv6) {
+    l4proto = 'icmp';
+  } else if (proto === 'icmpv6' && hasIPv6) {
+    l4proto = 'icmpv6';
+  }
+
+  if (l4proto && l4proto !== 'icmp' && l4proto !== 'icmpv6') {
+    rule += ` meta l4proto ${l4proto}`;
+  }
+
+  if (src_port && l4proto) {
     rule += src_port.includes(',')
-      ? ` sport { ${src_port} }`
-      : ` sport ${src_port}`;
+      ? ` ${l4proto} sport { ${src_port} }`
+      : ` ${l4proto} sport ${src_port}`;
   }
 
-  if (dst_port) {
+  if (dst_port && l4proto) {
     rule += dst_port.includes(',')
-      ? ` dport { ${dst_port} }`
-      : ` dport ${dst_port}`;
+      ? ` ${l4proto} dport { ${dst_port} }`
+      : ` ${l4proto} dport ${dst_port}`;
   }
 
-  /* --- acción por defecto --- */
-  rule += ` nftrace set 1 counter drop`;
+  /* =========================
+     Acción FINAL (válida)
+     ========================= */
+  rule += ` meta nftrace set 1 counter drop`;
 
   if (comment) rule += ` ${comment}`;
 
-  /* --- salida --- */
+  /* =========================
+     Salida
+     ========================= */
   document.getElementById('finalRules').value = rule;
 }
+
 
 /* =========================
    Botón ejecutar

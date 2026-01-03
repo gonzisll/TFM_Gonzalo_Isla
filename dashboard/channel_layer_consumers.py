@@ -13,15 +13,13 @@ class SuricataConsumer(AsyncWebsocketConsumer):
 
 
     async def alerta_message(self, event):
-        print("Enviando alerta al cliente:", event)
         data = event.get("data", {}) if isinstance(event, dict) else {}
 
         # Convertir datetime a string (formato legible)
         for key, value in data.items():
             if isinstance(value, datetime):
-                data[key] = value.strftime("%Y-%m-%d %H:%M:%S")
+                data[key] = value.strftime("%H:%M:%S : %d/%m/%Y")
 
-        print("Enviando alerta al cliente:", data)
 
         # Enviar al navegador
         await self.send(text_data=json.dumps(data))

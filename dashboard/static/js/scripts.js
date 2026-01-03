@@ -1,3 +1,30 @@
+
+function normalizeIPv6(ip) {
+    if (!ip.includes(":")) return null;
+
+    // Eliminar prefijo /64 si existe
+    ip = ip.split("/")[0];
+
+    const parts = ip.split("::");
+    let head = parts[0] ? parts[0].split(":") : [];
+    let tail = parts[1] ? parts[1].split(":") : [];
+
+    // Número de bloques faltantes
+    const missing = 8 - (head.length + tail.length);
+    if (missing < 0) return null;
+
+    const full = [
+        ...head,
+        ...Array(missing).fill("0"),
+        ...tail
+    ];
+
+    return full
+        .map(p => p.padStart(4, "0"))
+        .join("");
+}
+
+
 document.addEventListener("DOMContentLoaded", () => {
 
   // --- WebSocket ---
@@ -52,18 +79,33 @@ document.addEventListener("DOMContentLoaded", () => {
               sortStates[column] = isAsc ? "desc" : "asc";
 
               rows.sort((a, b) => {
-                  let aCell = a.cells[column]?.textContent.trim() || "";
-                  let bCell = b.cells[column]?.textContent.trim() || "";
-                  let aNum = parseFloat(aCell.replace(/[^0-9.-]+/g,""));
-                  let bNum = parseFloat(bCell.replace(/[^0-9.-]+/g,""));
-                  let comparison;
-                  if (!isNaN(aNum) && !isNaN(bNum)) {
-                      comparison = aNum - bNum;
-                  } else {
-                      comparison = aCell.localeCompare(bCell, undefined, { numeric: true, sensitivity: 'base' });
-                  }
-                  return isAsc ? comparison : -comparison;
+                let aCell = a.cells[column]?.textContent.trim() || "";
+                let bCell = b.cells[column]?.textContent.trim() || "";
+
+                // IPv6
+                const aIPv6 = normalizeIPv6(aCell);
+                const bIPv6 = normalizeIPv6(bCell);
+                if (aIPv6 && bIPv6) {
+                    return isAsc
+                        ? aIPv6.localeCompare(bIPv6)
+                        : bIPv6.localeCompare(aIPv6);
+                }
+
+                // Números
+                let aNum = parseFloat(aCell.replace(/[^0-9.-]+/g, ""));
+                let bNum = parseFloat(bCell.replace(/[^0-9.-]+/g, ""));
+                if (!isNaN(aNum) && !isNaN(bNum)) {
+                    return isAsc ? aNum - bNum : bNum - aNum;
+                }
+
+                // Texto
+                const comparison = aCell.localeCompare(bCell, undefined, {
+                    numeric: true,
+                    sensitivity: "base"
+                });
+                return isAsc ? comparison : -comparison;
               });
+
 
               rows.forEach(row => tbody.appendChild(row));
 

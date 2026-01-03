@@ -27,7 +27,7 @@ last_counters = {}
 
 logging.basicConfig(level=logging.DEBUG if VERBOSE else logging.INFO,
                     format="%(asctime)s %(levelname)s: %(message)s",
-                    datefmt="%Y-%m-%d %H:%M:%S")
+                    datefmt="%H:%M:%S : %d/%m/%Y")
 
 
 def run_nft_list():
@@ -41,7 +41,7 @@ def run_nft_list():
 
 def find_block_rules_in_dup_table6(lines):
     """
-    Encuentra todas las reglas (con handle) cuyos chains empiecen por block_
+    Encuentra todas las reglas (con handle) cuyos chains contengan '_dynamic'
     dentro de la tabla: table netdev dup_table6.
     Devuelve tuplas (family, table, chain, handle, packets, bytes, line).
     """
@@ -69,7 +69,7 @@ def find_block_rules_in_dup_table6(lines):
             continue
 
         m_handle = HANDLE_RE.search(ln)
-        if m_handle and current_chain and current_chain.startswith("block_"):
+        if m_handle and current_chain and ("_dynamic" in current_chain):
             handle = int(m_handle.group(1))
             m_counter = COUNTER_RE.search(ln)
             packets = int(m_counter.group(1)) if m_counter else None
@@ -169,7 +169,7 @@ def main():
         block_rules = find_block_rules_in_dup_table6(lines)
 
         if not block_rules:
-            logging.info("No se encontraron reglas block_* en table netdev dup_table6")
+            logging.info("No se encontraron reglas con '_dynamic' en table netdev dup_table6")
         else:
             for family, table, chain, handle, packets, bytes_, line in block_rules:
                 key = (family, table, chain, handle)

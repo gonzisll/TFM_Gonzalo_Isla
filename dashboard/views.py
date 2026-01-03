@@ -302,7 +302,7 @@ def ejecutar_nftables(request):
     inventory = os.path.join(settings.BASE_DIR, "dashboard/ansible/hosts.ini")
     if router == "Rectorado":
         router_utilizado = "grupo_rectorado"
-    elif router == "CPD Externo" or router == "CPD Interno"  :
+    else:   
         router_utilizado = "grupo_cpd"
 
     try:
@@ -311,7 +311,7 @@ def ejecutar_nftables(request):
                 "ansible-playbook", "-i", inventory,
                 "--limit", router_utilizado,
                 playbook,
-                "--extra-vars", json.dumps({"nft_rules": rule})
+                "--extra-vars", json.dumps({"nft_rule": rule})
             ],
             capture_output=True,
             text=True,
