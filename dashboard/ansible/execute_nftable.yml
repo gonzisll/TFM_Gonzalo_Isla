@@ -1,0 +1,14 @@
+- name: Ejecutar reglas NFT 
+  hosts: grupo_cpd, grupo_rectorado
+  vars:
+    nft_rule: ""
+
+  tasks:
+    - name: Aplicar cada regla NFT
+      shell: "{{ nft_rule }}"
+      register: nft_results
+      ignore_errors: yes
+
+    - name: Mostrar resultados
+      debug:
+        var: nft_results

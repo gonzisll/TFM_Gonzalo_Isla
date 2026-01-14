@@ -1,0 +1,116 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Alertas Suricata{% endblock %}
+
+{% block content %}
+<meta>
+<h2>Alertas de Suricata</h2> 
+<form method="post" action="/clear_alerts/" style="display:inline;">
+  {% csrf_token %}
+  <button type="submit" class="btn-delete">Borrar reglas</button>
+</form>
+
+<table class="tabla-IDS">
+  <thead>
+    <tr>
+      <th data-column="0">IDS <span class="arrow">▾▴</span></th>
+      <th data-column="1">Nº alertas <span class="arrow">▾▴</span></th>
+      <th data-column="2">Tiempo <span class="arrow">▾▴</span></th>
+      <th data-column="3">Tipo de alerta <span class="arrow">▾▴</span></th>
+      <th data-column="4">Categoría <span class="arrow">▾▴</span></th>
+      <th data-column="5">Severidad <span class="arrow">▾▴</span></th>
+      <th data-column="6">Origen <span class="arrow">▾▴</span></th>
+      <th data-column="7">Puerto Origen <span class="arrow">▾▴</span></th>
+      <th data-column="8">Destino <span class="arrow">▾▴</span></th>
+      <th data-column="9">Puerto Destino <span class="arrow">▾▴</span></th>
+      <th data-column="10">Información Extra <span class="arrow">▾▴</span></th>
+      <th style="width:70px; text-align:center;">Nueva Regla</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for alerta in alertas %}
+    <tr>
+      <td>{{ alerta.router }}</td>
+      <td>{{ alerta.count }}</td>
+      <td>{{ alerta.time}}</td>
+      <td>{{ alerta.alert_type }}</td>
+      <td>{{ alerta.category }}</td>
+      <td>{{ alerta.severity }}</td>
+      <td>{{ alerta.source }}</td>
+      <td>{{ alerta.src_port }}</td>
+      <td>{{ alerta.destination }}</td>
+      <td>{{ alerta.dest_port }}</td>
+      <td>{{ alerta.extra_info }}</td>
+      <td style="text-align:center;">
+        <form method="post" action="/form_submit_alert/">
+          {% csrf_token %}
+          <input type="hidden" name="router" value="{{ alerta.router|escape }}">
+          <input type="hidden" name="count" value="{{ alerta.count|escape }}">
+          <input type="hidden" name="time" value="{{ alerta.time|escape }}">
+          <input type="hidden" name="alert_type" value="{{ alerta.alert_type|escape }}">
+          <input type="hidden" name="category" value="{{ alerta.category|escape }}">
+          <input type="hidden" name="source" value="{{ alerta.source|escape }}">
+          <input type="hidden" name="src_port" value="{{ alerta.src_port|escape }}">
+          <input type="hidden" name="destination" value="{{ alerta.destination|escape }}">
+          <input type="hidden" name="dest_port" value="{{ alerta.dest_port|escape }}">
+          <input type="hidden" name="extra_info" value="{{ alerta.extra_info|escape }}">
+          <button class="nft-btn" type="submit">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3"/>
+            </svg>
+          </button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Función para enviar formularios NFT vía JS
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";");
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+window.goToNFT = function(data) {
+    const csrftoken = getCookie("csrftoken");
+    const form = document.createElement("form");
+
+    form.method = "POST";
+    form.action = "/form_submit_alert/";
+
+    for (const key in data) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = data[key];
+        form.appendChild(input);
+    }
+
+    const csrfInput = document.createElement("input");
+    csrfInput.type = "hidden";
+    csrfInput.name = "csrfmiddlewaretoken";
+    csrfInput.value = csrftoken;
+    form.appendChild(csrfInput);
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+
+</script>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+{% block title %}Grafo{% endblock %}
+
+{% block content %}
+
+<script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+
+<div id="cy"></div>
+
+<div id="terminal-container">
+    <div id="ttyd-container"></div>
+    <div id="vnc-container"></div>
+</div>
+
+<script>
+const graphData = JSON.parse('{{ graph_json|safe }}');
+
+var cy = cytoscape({
+    container: document.getElementById('cy'),
+    elements: graphData.elements,
+    layout: { name: 'preset' },
+    style: [
+        {
+            selector: 'node',
+            style: {
+                'width': 80,
+                'height': 80,
+                'shape': 'rectangle',
+
+                'background-image': 'data(image)',
+                'background-fit': 'contain',
+                'background-position-x': '50%',
+                'background-position-y': '50%',
+                'background-repeat': 'no-repeat',
+                'background-clip': 'node',
+
+                'background-opacity': 0,
+
+                'label': 'data(label)',
+                'font-size': '24px',
+                'text-valign': 'bottom',
+                'text-halign': 'center',
+                'color': '#000000',
+                'text-outline-color': '#D1D1D1',
+                'text-outline-width': 4
+            }
+        },
+        {
+            selector: 'edge',
+            style: {
+                'width':5,
+                'line-color': '#272727',
+                'target-arrow-shape': 'none',
+                'target-arrow-color': '#272727',
+                'curve-style': 'bezier'
+            }
+        }
+    ]
+});
+
+
+// Utilidades CSRF (igual que en terminales.html)
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const csrftoken = getCookie('csrftoken');
+
+// abrir terminal en una ventana nueva (intenta asegurar que el servicio ttyd esté en marcha primero)
+async function conectarMaquina(selectOrPort) {
+    const port = (typeof selectOrPort === 'object') ? selectOrPort.value : selectOrPort;
+
+    if (!port) {
+        return;
+    }
+
+    try {
+        // Pedimos al backend que arranque el ttyd en ese puerto (misma URL que antes)
+        const response = await fetch("{% url 'launch_ttyd' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({ port: port })
+        });
+
+        // esperar a que el backend responda (puede devolver HTML o estado)
+        // esperar y parsear JSON devuelto por el backend (contiene http_port)
+        if (!response.ok) {
+            throw new Error('Error al solicitar ttyd: ' + response.statusText);
+        }
+        const result = await response.json();
+        const httpPort = result.http_port || (10000 + Number(port));
+ 
+        // Abrir en una nueva ventana (el navegador decide si abre nueva ventana o pestaña)
+        // Se pasan features para intentar forzar una ventana separada
+        const features = 'noopener,noreferrer,toolbar=0,location=0,menubar=0,status=0,resizable=1,scrollbars=1,width=1200,height=900';
+        window.open(`http://localhost:${httpPort}/`, '_blank', features);
+    } catch (err) {
+        console.error('Error al lanzar ttyd o abrir ventana:', err);
+        alert('No se pudo abrir el terminal. Revisa la consola.');
+    }
+}
+
+// abrir VNC en una ventana nueva
+function abrirVNCNewWindow(port) {
+    if (!port) return;
+    const features = 'noopener,noreferrer,toolbar=0,location=0,menubar=0,status=0,resizable=1,scrollbars=1,width=1200,height=900';
+    window.open(`http://localhost:${port}/vnc.html`, '_blank', features);
+}
+
+// Manejo de clics en nodos: llama a conectarMaquina o abre VNC en ventana nueva
+cy.on('tap', 'node', function(evt){
+    const nodeData = evt.target.data();
+    const rawLabel = (nodeData.label || '').toLowerCase();
+
+    if (rawLabel.includes('kali')) {
+        const puerto = rawLabel.includes('interno') ? 6082 : 6083;
+        abrirVNCNewWindow(puerto);
+    } else if (rawLabel.includes('-externo2')) {
+        abrirVNCNewWindow(6079);
+    } else if (rawLabel.includes('ids')) {
+        const puerto = rawLabel.includes('interno') ? 6081 : 6080;
+        abrirVNCNewWindow(puerto);
+    } else {
+        let puerto = null;
+        switch (rawLabel) {
+            case 'cpd': puerto = 5018; break;
+            case 'rectorado': puerto = 5011; break;
+            case 'fac-farmacia': puerto = 5030; break;
+            case 'srv-1': puerto = 5027; break;
+            case 'fac-informatica': puerto = 5029; break;
+            case 'srv-2': puerto = 5019; break;
+            case 'fac-fisica': puerto = 5014; break;
+            case 'srv-3': puerto = 5021; break;
+            case 'fac-psicologia': puerto = 5016; break;
+            case 'srv-4': puerto = 5023; break;
+            case 'srv-5': puerto = 5025; break;
+            case 'isp1': puerto = 5025; break;
+            case 'isp2': puerto = 5008; break;
+            
+            default:
+                const found = rawLabel.match(/(\d{4})/);
+                puerto = found ? parseInt(found[1], 10) : null;
+        }
+
+        if (puerto) {
+            conectarMaquina(puerto);
+        }
+    }
+});
+</script>
+
+{% endblock %}

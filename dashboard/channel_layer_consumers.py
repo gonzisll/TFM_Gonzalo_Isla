@@ -1,0 +1,27 @@
+import json
+from channels.generic.websocket import AsyncWebsocketConsumer
+from datetime import datetime
+
+class SuricataConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        print("Nuevo cliente WebSocket conectado para alertas Suricata")
+        await self.channel_layer.group_add("alertas", self.channel_name)
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        await self.channel_layer.group_discard("alertas", self.channel_name)
+
+
+    async def alerta_message(self, event):
+        data = event.get("data", {}) if isinstance(event, dict) else {}
+
+        # Convertir datetime a string (formato legible)
+        for key, value in data.items():
+            if isinstance(value, datetime):
+                data[key] = value.strftime("%H:%M:%S : %d/%m/%Y")
+
+
+        # Enviar al navegador
+        await self.send(text_data=json.dumps(data))
+
+

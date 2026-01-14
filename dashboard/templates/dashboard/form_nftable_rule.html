@@ -1,0 +1,444 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Grafo{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+  <div id="popupOverlay" class="popup-overlay" aria-hidden="true">
+    <div id="popup" class="popup" role="dialog" aria-live="polite">
+      <div id="popupIcon" class="popup-icon" aria-hidden="true"></div>
+      <div id="popupMessage" class="popup-message"></div>
+    </div>
+  </div>
+  <h2 class="titulo_form">REGLA NFTABLE</h2>
+
+  <form id="nftForm">
+
+    <!-- Paso 1: Principal -->
+    <div class="section active" id="sec1">
+      <div class="nav-btns">
+        <h3>1 - Principal</h3>
+        <button type="button" class="btn next">&#8594;</button>  
+      </div>
+      <div class="form-grid">
+        <label data-info='Elige si la regla se aplica en el Rectorado o en el CPD '>IDS</label>
+        <select name="router">
+          <option {% if data.router == 'CPD' %}selected{% endif %}>CPD</option>
+          <option {% if data.router == 'Rectorado' %}selected{% endif %}>Rectorado</option>
+        </select>
+
+          <label data-info='Familia de protocolos de nftables: ip, ipv6, inet, arp, bridge o netdev'>Familia</label>
+          <select name="familia">
+            <option {% if data.familia == 'netdev' %}selected{% endif %}>netdev</option>
+            <option {% if data.familia == 'inet' %}selected{% endif %}>inet</option>
+            <option {% if data.familia == 'ip' %}selected{% endif %}>ip</option>
+            <option {% if data.familia == 'ip6' %}selected{% endif %}>ip6</option>
+            <option {% if data.familia == 'arp' %}selected{% endif %}>arp</option>
+            <option {% if data.familia == 'bridge' %}selected{% endif %}>bridge</option>
+          </select>
+
+          <!-- Nombre de la tabla-->
+          <label data-info='Nombre de la tabla'>Tabla</label>
+          <input type="text" name="table_name" placeholder="Nombre de la tabla" value="dup_table6">
+
+          <label data-info='Nombre de la cadena'>Cadena</label>
+          <input type="text" name="nombre_cadena" placeholder="Nombre de la cadena" value="block_ipv6">
+
+          <label data-info='add crea, insert inserta en el índice, replace sustituye una regla existente'>Modo de inserción</label>
+          <select name="modo">
+            <option value="add">add</option>
+            <option value="insert">insert</option>
+            <option value="replace">replace</option>
+          </select>
+
+          <label data-info='Posición en la cadena. 0 es inicio. Vacío para añadir al final'>Índice</label>
+          <input type="number" min="0" name="index" placeholder="0">
+
+          <label data-info='Prioridad de evaluación de la cadena nueva. Menor número se evalúa antes'>Prioridad cadena</label>
+          <input type="number" name="priority" value="{{ data.priority|default:'-100' }}">
+
+
+
+          <label data-info='Comentario que se añade a la regla para identificarla'>Comentario / descripción</label>
+          <input type="text" name="descripcion" placeholder="Comentario" value="{{ data.extra_info|default:'' }}">
+      </div>
+    </div>
+
+    <!-- Paso 2: Match -->
+    <div class="section" id="sec2">
+      <div class="nav-btns">
+        <h3>2 - Match</h3>
+        <div>
+          <button type="button" class="btn prev">&#8592;</button>
+          <button type="button" class="btn next">&#8594;</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label data-info='Capa 4 a filtrar. all no añade filtro de L4'>Protocolo (meta l4proto)</label>
+        <select name="proto">
+          <option {% if data.proto == 'tcp' %}selected{% endif %}>tcp</option>
+          <option {% if data.proto == 'udp' %}selected{% endif %}>udp</option>
+          <option {% if data.proto == 'icmp' %}selected{% endif %}>icmp</option>
+          <option {% if data.proto == 'icmpv6' %}selected{% endif %}>icmpv6</option>
+          <option {% if data.proto == 'all' %}selected{% endif %}>all</option>
+        </select>
+
+        <label data-info='Dirección o red de origen. Acepta formato CIDR'>IP Origen</label>
+        <input type="text" name="src" placeholder="192.168.1.0/24" value="{{ data.source|default:'' }}">
+
+        <label data-info='Dirección o red de destino. Acepta formato CIDR'>IP Destino</label>
+        <input type="text" name="dst" placeholder="10.0.0.1" value="{{ data.destination|default:'' }}">
+
+        <label data-info='Nombre de set de orígenes ya creado en nft, usar @nombre'>Set origen (nombre de set)</label>
+        <input type="text" name="src_set" placeholder="@allowed_src">
+
+        <label data-info='Nombre de set de destinos ya creado en nft, usar @nombre'>Set destino</label>
+        <input type="text" name="dst_set" placeholder="@web_srv">
+
+        <label data-info='Puertos de origen: lista separada por comas o rango n-m'>Puerto(s) origen</label>
+        <input type="text" name="src_port" placeholder="80,443 o 1000-2000" value="{{ data.src_port|default:'' }}">
+
+        <label data-info='Puertos de destino: lista separada por comas o rango n-m'>Puerto(s) destino</label>
+          <input type="text" name="dst_port" placeholder="22,443" value="{{ data.dst_port|default:'' }}">
+
+        <label data-info='Interfaz por la que entra el paquete (iif)'>Interfaz entrada</label>
+        <input type="text" name="in_iface" placeholder="eth0" value="{{ data.in_iface|default:'' }}">
+
+        <label data-info='Interfaz por la que sale el paquete (oif)'>Interfaz salida</label>
+        <input type="text" name="out_iface" placeholder="wlan0" value="{{ data.out_iface|default:'' }}">
+
+        <label data-info='Estados de conntrack a coincidir: new, established, related, invalid'>CT state</label>
+        <select multiple name="state">
+          <option>new</option>
+          <option>established</option>
+          <option>related</option>
+          <option>invalid</option>
+        </select>
+
+        <label data-info='Expresiones nft adicionales como dscp, tcp flags, frag'>Flags extra</label>
+        <input type="text" name="extra_flags" placeholder="frag, dscp 46, tcp flags syn">
+
+        <label data-info='Niega el campo elegido en el match, equivalente a ! src o ! dst'>Invertir match (negación)</label>
+        <select name="negate">
+          <option value="">No</option>
+          <option value="src">! src</option>
+          <option value="dst">! dst</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Paso 3: Acción -->
+    <div class="section" id="sec3">
+      <div class="nav-btns">
+        <h3>3 - Acción</h3>
+        <div>
+          <button type="button" class="btn prev">&#8592;</button>
+          <button type="button" class="btn next">&#8594;</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label data-info='Cadena a la que saltar cuando la acción es jump'>Cadena destino (para jump)</label>
+        <input type="text" name="jump_chain" placeholder="my_chain">
+
+        <label data-info='Dirección pública utilizada para SNAT'>SNAT IP</label>
+        <input type="text" name="snat_ip" placeholder="203.0.113.10">
+
+        <label data-info='Puerto o rango para SNAT (tcp o udp)'>SNAT Puerto</label>
+        <input type="text" name="snat_port" placeholder="1024-2048">
+
+        <label data-info='IP interna de destino tras la traducción'>DNAT IP</label>
+        <input type="text" name="dnat_ip" placeholder="10.0.0.5">
+
+        <label data-info='Puerto de destino tras la traducción'>DNAT Puerto</label>
+        <input type="text" name="dnat_port" placeholder="443">
+
+        <label data-info='Prefijo del mensaje de log'>Log Prefix</label>
+        <input type="text" name="log_prefix" placeholder="BLOCKED: " value="{{ data.log_prefix|default:'' }}">
+
+        <label data-info='Nivel de severidad del log'>Log Level</label>
+        <select name="log_level">
+          <option value="">default</option>
+          <option>info</option>
+          <option>warning</option>
+          <option>error</option>
+          <option>debug</option>
+        </select>
+
+        <label data-info='Tipo de rechazo, por ejemplo icmpx type admin-prohibited'>Reject Type</label>
+        <input type="text" name="reject_type" placeholder="icmpx type admin-prohibited" value="{{ data.reject_type|default:'' }}">
+
+        <label data-info='Ejemplo: meta mark set 0x1 para marcar paquetes'>Meta/Mark</label>
+        <input type="text" name="meta_mark" placeholder="meta mark set 0x1" value="{{ data.meta_mark|default:'' }}">
+      </div>
+    </div>
+
+    <!-- Paso 4: QoS y Avanzado -->
+    <div class="section" id="sec4">
+      <div class="nav-btns">
+        <h3>4 - QoS y Avanzado</h3>
+        <div>
+          <button type="button" class="btn prev">&#8592;</button>
+          <button type="button" class="btn next">&#8594;</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label data-info='Límite de coincidencias, por ejemplo 10/second'>Limit rate</label>
+        <input type="text" name="limit_rate" placeholder="10/second">
+
+        <label data-info='Ráfaga permitida antes de aplicar el límite'>Burst</label>
+        <input type="text" name="limit_burst" placeholder="20">
+
+        <label data-info='Limitación por clave, por ejemplo por IP de origen'>Hashlimit (src ip)</label>
+        <input type="text" name="hashlimit" placeholder="5/second">
+
+        <label data-info='Asignar DSCP para clasificación y QoS'>Clasificación (dscp set)</label>
+        <input type="text" name="dscp_set" placeholder="ip dscp set 46">
+
+        <label data-info='Expresión nft avanzada en texto libre'>Raw expresión extra</label>
+        <input type="text" name="raw_extra" placeholder="tcp option maxseg size 1460">
+
+      </div>
+    </div>
+
+    <!-- Paso 5: Revisión / Editar reglas -->
+    <div class="section" id="sec5">
+      <div class="nav-btns">
+        <h3>5 - Revisar / Editar reglas</h3>
+        <div>
+          <button type="button" class="btn prev">&#8592;</button>
+          <span style="width: 50px;"></span>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label for="finalRules">Regla generada</label>
+        <textarea id="finalRules" rows="8" style="width:100%;"></textarea>
+      </div>
+      <div class="nav-btns" style="justify-content:  flex-end">
+        <button type="button" class="btn" id="addRuleBtn">Añadir regla</button>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+
+<script>
+/* =========================
+   Navegación entre secciones
+   ========================= */
+
+const sections = document.querySelectorAll('.section');
+let current = 0;
+
+function showSection(index) {
+  sections.forEach((sec, i) => {
+    sec.classList.toggle('active', i === index);
+  });
+}
+
+document.querySelectorAll('.next').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (current < sections.length - 1) current++;
+    showSection(current);
+    if (current === sections.length - 1) generateRules();
+  });
+});
+
+document.querySelectorAll('.prev').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (current > 0) current--;
+    showSection(current);
+  });
+});
+
+/* =========================
+   Utilidades
+   ========================= */
+
+function isValid(v) {
+  if (v === null || v === undefined) return false;
+  const s = String(v).trim();
+  if (!s) return false;
+  return !['none','null','{None}','<None>'].includes(s);
+}
+
+function isIPv6(addr) {
+  return addr && addr.includes(':');
+}
+
+/* =========================
+   Generador de reglas NFT
+   ========================= */
+
+function generateRules() {
+  const f = document.getElementById('nftForm');
+
+  /* =========================
+     Utilidades
+     ========================= */
+  const isValid = v => v !== null && v !== undefined && String(v).trim() !== '';
+  const isIPv6 = addr => addr && addr.includes(':');
+
+  /* =========================
+     Básicos
+     ========================= */
+  const familia = isValid(f.familia.value) ? f.familia.value : 'inet';
+  const tabla   = isValid(f.table_name.value) ? f.table_name.value : 'main';
+  const cadena  = isValid(f.nombre_cadena.value) ? f.nombre_cadena.value : 'input';
+  const modo    = isValid(f.modo.value) ? f.modo.value : 'add';
+  const index   = isValid(f.index.value) ? f.index.value : null;
+
+  const proto    = isValid(f.proto.value) ? f.proto.value : 'all';
+  const src      = isValid(f.src.value) ? f.src.value : '';
+  const dst      = isValid(f.dst.value) ? f.dst.value : '';
+  const src_port = isValid(f.src_port.value) ? f.src_port.value : '';
+  const dst_port = isValid(f.dst_port.value) ? f.dst_port.value : '';
+
+  /* =========================
+     Comentario
+     ========================= */
+  let comment = '';
+  if (isValid(f.descripcion.value)) {
+    const sanitizedDesc = f.descripcion.value
+      .replace(/"/g, '\\"')
+      .replace(/\s+/g, '_');
+    comment = `comment "${sanitizedDesc}"`;
+  }
+
+  /* =========================
+     IPv4 / IPv6
+     ========================= */
+  const hasIPv6 = isIPv6(src) || isIPv6(dst);
+
+  let addrPrefix = '';
+  if (familia === 'netdev' || familia === 'bridge') {
+    addrPrefix = hasIPv6 ? 'ip6' : 'ip';
+  } else if (familia === 'ip') {
+    addrPrefix = 'ip';
+  } else if (familia === 'ip6') {
+    addrPrefix = 'ip6';
+  } else if (familia === 'inet') {
+    addrPrefix = hasIPv6 ? 'ip6' : 'ip';
+  }
+
+  /* =========================
+     Construcción base
+     ========================= */
+  let rule = `nft ${modo} rule ${familia} ${tabla} ${cadena}`;
+
+  if (index !== null && modo === 'insert') {
+    rule += ` position ${index}`;
+  }
+
+  /* =========================
+     Match L3
+     ========================= */
+  if (src) rule += ` ${addrPrefix} saddr ${src}`;
+  if (dst) rule += ` ${addrPrefix} daddr ${dst}`;
+
+  /* =========================
+     Match L4 (PROTO + PUERTOS)
+     ========================= */
+  const hasPorts = src_port || dst_port;
+  let l4proto = null;
+
+  if (proto === 'tcp' || proto === 'udp') {
+    l4proto = proto;
+  } else if (proto === 'icmp' && !hasIPv6) {
+    l4proto = 'icmp';
+  } else if (proto === 'icmpv6' && hasIPv6) {
+    l4proto = 'icmpv6';
+  }
+
+  if (l4proto && l4proto !== 'icmp' && l4proto !== 'icmpv6') {
+    rule += ` meta l4proto ${l4proto}`;
+  }
+
+  if (src_port && l4proto) {
+    rule += src_port.includes(',')
+      ? ` ${l4proto} sport { ${src_port} }`
+      : ` ${l4proto} sport ${src_port}`;
+  }
+
+  if (dst_port && l4proto) {
+    rule += dst_port.includes(',')
+      ? ` ${l4proto} dport { ${dst_port} }`
+      : ` ${l4proto} dport ${dst_port}`;
+  }
+
+  /* =========================
+     Acción FINAL (válida)
+     ========================= */
+  rule += ` meta nftrace set 1 counter drop`;
+
+  if (comment) rule += ` ${comment}`;
+
+  /* =========================
+     Salida
+     ========================= */
+  document.getElementById('finalRules').value = rule;
+}
+
+
+/* =========================
+   Botón ejecutar
+   ========================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  const addBtn = document.getElementById('addRuleBtn');
+  const overlay = document.getElementById('popupOverlay');
+  const popup = document.getElementById('popup');
+  const popupMsg = document.getElementById('popupMessage');
+
+  function showPopup(msg, type) {
+    popupMsg.textContent = msg;
+    popup.className = `popup ${type}`;
+    overlay.classList.add('visible');
+    setTimeout(() => overlay.classList.remove('visible'), 15000);
+  }
+
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('visible');
+  });
+
+  addBtn.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/ejecutar-nftables/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+          rules: document.getElementById('finalRules').value,
+          router: document.getElementById('nftForm').router.value
+        })
+      });
+
+      const data = await res.json();
+      if (data.stderr) {
+        showPopup(data.stderr, 'error');
+      } else {
+        showPopup(data.stdout || 'Regla añadida correctamente', 'success');
+      }
+    } catch (e) {
+      showPopup('Error de conexión: ' + e, 'error');
+    }
+  });
+});
+
+/* =========================
+   CSRF Django
+   ========================= */
+
+function getCookie(name) {
+  return document.cookie
+    .split('; ')
+    .find(row => row.startsWith(name + '='))
+    ?.split('=')[1] || null;
+}
+
+showSection(current);
+</script>
+
+{% endblock %}

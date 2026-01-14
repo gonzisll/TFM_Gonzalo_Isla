@@ -1,0 +1,112 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Reglas nftables{% endblock %}
+
+{% block content %}
+
+
+<h2 class="body" style="text-align:center;">REGLAS NFTABLES</h2>
+
+<div class="card mb-3" style="background: transparent;">
+    <div id="nft_output" style="padding:10px;">
+
+        {% for title, nft_output in nft_outputs.items %}
+            <h3 style="text-align:center; margin-top:20px;">{{ title }}</h3>
+            {% for table in nft_output.tables %}
+                <div class="nft-table" data-handle="{{ table.handle }}">
+ 
+                <!-- TABLE HEADER -->
+                <div class="nft-header">
+                    <div>
+                        <strong style="font-size: 24px;">{{ table.table_type }}</strong>
+                        <strong style="font-size: 24px;">{{ table.name }}</strong>
+                    </div>
+
+                    <div style="text-align:left;">
+                        <span class="muted">handle: {{ table.handle }}</span>
+                    </div>
+                </div>
+
+
+                <!-- CHAINS -->
+                {% for chain in table.chains %}
+                <div class="nft-chain">
+
+                    <div class="nft-header">
+                        <div>
+                            <strong>{{ chain.name }}</strong>
+                            {% if chain.policy %}<span class="muted">policy: {{ chain.policy }}</span>{% endif %}
+                        </div>
+
+                        <div style="text-align:right;">
+                            <span class="muted">handle: {{ chain.handle }}</span>
+                        </div>
+                    </div>
+
+
+                    <!-- RULES -->
+                    {% for rule in chain.rules %}
+                    <div class="nft-rule" data-handle="{{ rule.handle }}">
+                        <div style="font-family:monospace;">
+                            {{ rule.line }}
+                        </div>
+
+                        <div class="rule-meta">
+                            {% if '_dynamic' in chain.name %}
+                            <button class="btn-delete" onclick="deleteRule('{{ title }}{{ table.table_type }}','{{ table.name }}', '{{ chain.name }}', '{{ rule.handle }}')">Eliminar</button>
+                            {% endif %}
+                            <span class="muted">handle: {{ rule.handle }}</span>
+
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                </div>
+                {% endfor %}
+
+            </div>
+            {% endfor %}
+        {% endfor %}
+
+    </div>
+</div>
+
+<script>
+
+  function getCookie(name) {
+    // Función para obtener el CSRF token
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function deleteRule(host, table_type, name, chain_name, handle) {
+
+    fetch(`/delete/rule/${host}/${table_type}/${name}/${chain_name}/${handle}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => {
+        if (response.ok) {
+            const tableDiv = document.querySelector(`.nft-rule[data-handle="${handle}"]`);
+            if (tableDiv) tableDiv.remove();
+        } else {
+            alert('Error al eliminar la regla: ' + response.statusText);
+        }
+    })
+    .catch(err => console.error(err));
+}
+
+</script>
+
+{% endblock %}

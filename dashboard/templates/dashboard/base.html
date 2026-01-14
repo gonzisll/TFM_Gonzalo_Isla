@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Dashboard{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <script src="{% static 'js/scripts.js' %}" defer></script>
+
+</head>
+
+<body>
+    <header style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+        <img src="{% static 'images/UCM.png' %}" alt="Logo UCM" style="height:130px;">
+        <h1>RED UCM</h1>
+    </header>
+
+    <div class="container">
+        <!-- Sidebar izquierdo -->
+        <nav class="sidebar">
+            <ul>
+                <li><a href="{% url 'grafo' %}">Grafo</a></li>
+                <li><a href="{% url 'ids' %}">IDS</a></li>
+                <li><a href="{% url 'show_nft_rules' %}">Nftables</a></li>
+            </ul>
+        </nav>
+
+        <!-- Contenido principal -->
+        <main class="content">
+            {% block content %}
+            {% endblock %}
+        </main>
+
+        <!-- Panel derecho (oculto al inicio) -->
+        <aside id="direccionamiento-panel" class="right-panel">
+            <h2>Tabla de Direccionamiento</h2>
+            <div id="tabla-direccionamiento"></div>
+        </aside>
+    </div>
+
+    <!-- Botón flotante -->
+    <button id="open-panel" class="open-panel-btn">Direccionamiento</button>
+
+</body>
+</html>
