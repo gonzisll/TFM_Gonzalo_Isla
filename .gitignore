@@ -1,0 +1,13 @@
+# Django
+*.pyc
+__pycache__/
+db.sqlite3
+/staticfiles/
+
+# Python
+*.py[cod]
+*.so
+
+# IDE
+.vscode/
+.idea/
