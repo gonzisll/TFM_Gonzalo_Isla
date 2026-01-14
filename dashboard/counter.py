@@ -12,7 +12,7 @@ from urllib import request, error
 NFT = "nft"
 CHECK_INTERVAL = 1
 INACTIVE_SECONDS = 10
-VERBOSE = True
+VERBOSE = False
 
 TABLE_RE = re.compile(r"^\s*table\s+(\S+)\s+(\S+)")
 CHAIN_RE = re.compile(r"^\s*chain\s+(\S+)")
@@ -25,9 +25,8 @@ running = True
 first_seen = {}
 last_counters = {}
 
-logging.basicConfig(level=logging.DEBUG if VERBOSE else logging.INFO,
-                    format="%(asctime)s %(levelname)s: %(message)s",
-                    datefmt="%H:%M:%S : %d/%m/%Y")
+logging.basicConfig(level=logging.INFO,
+                    format="%(message)s")
 
 
 def run_nft_list():
@@ -90,7 +89,6 @@ def delete_rule(family, table, chain, handle):
     cmd.extend(["handle", str(handle)])
 
     try:
-        logging.info("Ejecutando: %s", " ".join(cmd))
         subprocess.run(cmd, check=True, capture_output=True, text=True)
 
         # POST al eliminar usando urllib
@@ -106,18 +104,16 @@ def delete_rule(family, table, chain, handle):
             data = json.dumps(payload).encode("utf-8")
             req = request.Request(url, data=data, headers={'Content-Type': 'application/json'})
             with request.urlopen(req, timeout=2) as resp:
-                logging.info("POST enviado a %s, status=%s", url, resp.status)
-        except error.URLError as e:
-            logging.error("Error enviando POST: %s", e)
+                pass  # Silencioso si funciona
+        except error.URLError:
+            pass  # Silencioso
 
     except subprocess.CalledProcessError as e:
-        logging.error("Error al eliminar handle %s: %s", handle,
-                      (e.stderr or e.stdout or "").strip())
+        print(f"Error al eliminar regla {handle}")
 
 
 def handle_sig(signum, frame):
     global running
-    logging.info("Señal recibida %s, saliendo...", signum)
     running = False
 
 
@@ -125,7 +121,6 @@ def monitor_trace():
     global first_seen
 
     cmd = [NFT, "monitor", "trace"]
-    logging.info("Iniciando nft monitor trace...")
 
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
         for line in proc.stdout:
@@ -133,7 +128,6 @@ def monitor_trace():
                 break
 
             line = line.strip()
-            logging.debug("[TRACE] %s", line)
 
             m = re.search(r"trace id \S+ (\S+) (\S+) (\S+) rule", line)
             if not m:
@@ -146,12 +140,11 @@ def monitor_trace():
             for (fam, tbl, ch, handle) in list(first_seen.keys()):
                 if fam == family and tbl == table and ch == chain:
                     first_seen[(fam, tbl, ch, handle)] = time.time()
-                    logging.info(f"TRACE MATCH → regla {(fam, tbl, ch, handle)} alcanzada → contador reiniciado")
 
 
 def main():
     if os.geteuid() != 0:
-        logging.warning("No ejecutado como root; probablemente no funcionará totalmente.")
+        print("⚠️  Requiere ejecutar como root")
 
     signal.signal(signal.SIGINT, handle_sig)
     signal.signal(signal.SIGTERM, handle_sig)
@@ -159,64 +152,66 @@ def main():
     t = threading.Thread(target=monitor_trace, daemon=True)
     t.start()
 
-    logging.info("Iniciando loop principal (CHECK_INTERVAL=%ds, INACTIVE_SECONDS=%ds)",
-                 CHECK_INTERVAL, INACTIVE_SECONDS)
+    print("Monitor de reglas dinámicas (timeout: {}s)".format(INACTIVE_SECONDS))
+    print("-" * 40)
+
+    active_rules = set()
 
     while running:
         lines = run_nft_list()
-        logging.debug("Salida de nft list ruleset:\n%s", "\n".join(lines))
 
         block_rules = find_block_rules_in_dup_table6(lines)
 
-        if not block_rules:
-            logging.info("No se encontraron reglas con '_dynamic' en table netdev dup_table6")
-        else:
-            for family, table, chain, handle, packets, bytes_, line in block_rules:
-                key = (family, table, chain, handle)
-                ts = first_seen.get(key)
-                age = int(time.time() - ts) if ts else None
+        current_rules = set()
 
-                prev_pkts, prev_bytes = last_counters.get(key, (None, None))
-                counters_changed = (
-                    packets is not None and prev_pkts is not None and packets > prev_pkts
-                ) or (
-                    bytes_ is not None and prev_bytes is not None and bytes_ > prev_bytes
-                )
+        for family, table, chain, handle, packets, bytes_, line in block_rules:
+            key = (family, table, chain, handle)
+            current_rules.add(key)
+            ts = first_seen.get(key)
+            age = int(time.time() - ts) if ts else None
 
-                if counters_changed:
-                    first_seen[key] = time.time()
-                    age = 0
-                    logging.info("Contadores suben (pkts %s→%s, bytes %s→%s) → reinicio contador",
-                                 prev_pkts, packets, prev_bytes, bytes_)
+            prev_pkts, prev_bytes = last_counters.get(key, (None, None))
+            counters_changed = (
+                packets is not None and prev_pkts is not None and packets > prev_pkts
+            ) or (
+                bytes_ is not None and prev_bytes is not None and bytes_ > prev_bytes
+            )
 
-                last_counters[key] = (packets, bytes_)
+            if counters_changed:
+                first_seen[key] = time.time()
+                age = 0
+                print(f"  → Regla {handle}: {packets} paquetes")
 
-                logging.info("Regla en %s/%s (chain=%s handle=%s age=%s): %s",
-                             family, table, chain, handle,
-                             age if age is not None else "<new>", line)
+            last_counters[key] = (packets, bytes_)
 
-                if key not in first_seen:
-                    first_seen[key] = time.time()
+            if key not in first_seen:
+                first_seen[key] = time.time()
+                print(f"+ Regla {handle} creada")
+            
+            if key not in active_rules:
+                active_rules.add(key)
 
-                if age is not None and age >= INACTIVE_SECONDS:
-                    logging.info("Handle %s supera timeout (%ds) → eliminar", handle, age)
-                    delete_rule(family, table, chain, handle)
-                    first_seen.pop(key, None)
-                    last_counters.pop(key, None)
+            if age is not None and age >= INACTIVE_SECONDS:
+                print(f"- Regla {handle} eliminada (inactiva {age}s)")
+                delete_rule(family, table, chain, handle)
+                first_seen.pop(key, None)
+                last_counters.pop(key, None)
+                active_rules.discard(key)
 
-        seen_keys = {(fam, tbl, ch, h) for (fam, tbl, ch, h, *_) in block_rules}
+        # Limpiar reglas que ya no existen
         for k in list(first_seen.keys()):
-            if k not in seen_keys:
-                logging.debug("Handle %s ya no existe en ruleset → limpiado", k)
+            if k not in current_rules:
                 first_seen.pop(k, None)
                 last_counters.pop(k, None)
+                active_rules.discard(k)
 
         for _ in range(int(CHECK_INTERVAL)):
             if not running:
                 break
             time.sleep(1)
 
-    logging.info("Terminado.")
+    print("\n" + "-" * 40)
+    print("Monitor finalizado")
 
 
 if __name__ == "__main__":
